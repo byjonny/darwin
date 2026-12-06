@@ -8,6 +8,10 @@ const percent = (n) => `${(n * 100).toFixed(1)}%`;
 const count = (n, singular) => `${n} ${singular}${n === 1 ? '' : 's'}`;
 const taskName = (t) => (t.code.match(/^\s*(?:async\s+)?def\s+(\w+)/m) || [null, t.description.slice(0, 65)])[1];
 function el(tag, className = '', text = '') { const node = document.createElement(tag); node.className = className; node.textContent = text; return node; }
+function stageStat(id, full, compact) {
+  const short = el('abbr', 'stat-compact', compact); short.title = full;
+  $(id).replaceChildren(el('span', 'stat-full', full), short);
+}
 function note(text) { return el('p', 'detail-note', text); }
 function codeBlock(label, code) {
   const wrap = el('div', 'code-section'); wrap.append(el('div', 'code-label', label));
@@ -188,11 +192,11 @@ function render() {
   $('model-label').textContent = r.model.replace('Qwen/', '');
   $('run-provenance').textContent = `seed ${r.seed} · Self-Play Solver (SPS) records · through checkpoint ${r.selected_step}`;
   $('step-slider').value = state.stepIndex + 1; $('step-label').textContent = `${String(m.step).padStart(2, '0')} / ${r.metrics.length}`;
-  $('stat-mutate').textContent = count(m.proposals, 'proposal');
-  $('stat-select').textContent = count(Math.round(m.valid_task_rate * m.proposals), 'task evaluation');
-  $('stat-survive').textContent = `${percent(m.solver_pass_rate)} solver pass`;
-  $('stat-inherit').textContent = count(m.n_updates, 'training sequence');
-  $('stat-evolve').textContent = `${count(m.buffer_size, 'task')} in buffer`;
+  stageStat('stat-mutate', count(m.proposals, 'proposal'), `${m.proposals} new`);
+  stageStat('stat-select', count(Math.round(m.valid_task_rate * m.proposals), 'task evaluation'), `${Math.round(m.valid_task_rate * m.proposals)} checks`);
+  stageStat('stat-survive', `${percent(m.solver_pass_rate)} solver pass`, `${percent(m.solver_pass_rate)} pass`);
+  stageStat('stat-inherit', count(m.n_updates, 'training sequence'), `${m.n_updates} seqs`);
+  stageStat('stat-evolve', `${count(m.buffer_size, 'task')} in buffer`, count(m.buffer_size, 'task'));
   $('step-evidence').textContent = `STEP ${m.step} · ${count(m.proposals, 'new proposal')} · verified-task evaluations may include replay · ${count(m.learnable_tasks, 'learnable evaluation')} · ${count(r.tasks.filter((t) => t.step === m.step).length, 'newly saved task')} · ${m.elapsed_s}s`;
   [...$('step-bars').children].forEach((bar, index) => {
     const selected = index === state.stepIndex;
