@@ -134,7 +134,11 @@ $('next-step').addEventListener('click', () => { stop(); chooseStep(state.stepIn
 ['task-search', 'task-scope'].forEach((id) => $(id).addEventListener(id === 'task-search' ? 'input' : 'change', () => { if (!state.data) return; stop(); renderTasks(); renderStage(); }));
 $('play').addEventListener('click', () => {
   if (state.timer) { stop(); return; }
-  if (state.stage < 0) state.stage = 0;
+  if (state.stage < 0 || state.stage === 4) {
+    state.stage = 0;
+    if (state.stepIndex === run().metrics.length - 1) chooseStep(0);
+    else renderStage();
+  }
   $('play').textContent = 'Ⅱ Pause replay';
   document.body.classList.add('replaying');
   state.timer = setInterval(() => {
