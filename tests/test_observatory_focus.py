@@ -50,7 +50,7 @@ let tick, cadence;
         fetch: async url => ({ok: true, json: async () => JSON.parse(readFileSync('web/' + url))}),
         console,
     };
-    await runInNewContext(readFileSync('web/evidence.js', 'utf8') + '\n' + readFileSync('web/story.js', 'utf8') + '\n' + readFileSync('web/monitor.js', 'utf8') + '\n' + readFileSync('web/flow.js', 'utf8'), sandbox);
+    await runInNewContext(readFileSync('web/evidence.js', 'utf8') + '\n' + readFileSync('web/story.js', 'utf8') + '\n' + readFileSync('web/example-trace.js', 'utf8') + '\n' + readFileSync('web/monitor.js', 'utf8') + '\n' + readFileSync('web/flow.js', 'utf8'), sandbox);
     const bars = element('step-bars');
     const firstBar = bars.children[0];
     const nextBar = bars.children[1];
@@ -197,6 +197,36 @@ let tick, cadence;
     element('training-play').handlers.click();
     assert.equal(element('play').textContent, '▶ Replay flow');
     assert.equal(element('step-label').textContent, '01 / 20');
+    assert.equal(element('example-trace-marker').hidden, true);
+    element('skill-example-nav').handlers.click({preventDefault() {}});
+    assert.equal(element('run-select').value, 'sps_c3base_r1');
+    assert.equal(element('example-trace-marker').hidden, false);
+    assert.equal(element('example-trace').hidden, false);
+    assert.equal(element('example-trace-marker').attributes['aria-expanded'], 'true');
+    assert.equal(element('example-trace-type').hidden, true);
+    assert.equal(element('example-trace-list').children.length, 5);
+    assert.equal(element('example-trace-function').textContent, 'merge_intervals()');
+    const archiveBeforeExample = runInNewContext('JSON.stringify(state.data.runs)', sandbox);
+    const chartBeforeExample = element('chart-value').textContent;
+    const exampleRows = element('example-trace-list').children;
+    exampleRows[3].handlers.click();
+    assert.equal(element('example-trace-function').textContent, 'merge()');
+    assert.ok(inspectorText(element('example-trace-content')).includes('4/4 solver samples passed'));
+    const calls = element('example-trace-content').children.find(node => node.className === 'example-trace-calls');
+    calls.children[1].handlers.click();
+    assert.equal(element('example-trace-function').textContent, 'overlaps()');
+    assert.equal(element('example-trace-list').children[1], exampleRows[1]);
+    exampleRows[4].handlers.click();
+    assert.ok(inspectorText(element('example-trace-content')).includes('No solver score'));
+    assert.equal(element('chart-value').textContent, chartBeforeExample);
+    assert.equal(runInNewContext('JSON.stringify(state.data.runs)', sandbox), archiveBeforeExample);
+    const exampleRecords = JSON.parse(runInNewContext('JSON.stringify(ExampleTrace.records)', sandbox));
+    assert.ok(exampleRecords.every(record => record.illustrative && record.source === 'authored-example'));
+    assert.doesNotMatch(JSON.stringify(exampleRecords), /https?:|modal|sps_c3base/);
+    firstCard.handlers.click();
+    assert.equal(element('example-trace').hidden, true);
+    assert.equal(element('example-trace-marker').hidden, true);
+    assert.equal(element('example-trace-marker').attributes['aria-expanded'], 'false');
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """],
         cwd=Path(__file__).resolve().parents[1],

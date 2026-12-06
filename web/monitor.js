@@ -103,6 +103,7 @@ const TrainingMonitor = {
   },
   render(run, metric, task, stage) {
     this.last = { run, metric };
+    if (typeof ExampleTrace !== 'undefined') ExampleTrace.sync(run);
     const text = (id, value) => { document.getElementById(id).textContent = value; };
     const field = document.getElementById('chart-metric').value || 'solver_pass_rate';
     text('policy-model', run.model.replace('Qwen/', ''));

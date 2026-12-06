@@ -47,6 +47,15 @@ divergence and proposer reward are also available. **Evolutionary behavior**
 marks saved variation, task-level selection and inherited memory, with jump
 links to real records. The palindrome story sits below this overview.
 
+The orange **Interval skills** marker on the Coder-3B monitor opens five task
+records in the normal inspector layout: an unsolved merge task, overlap and
+sorting subskills, their composition, and a new free-slots task. This is an
+authored example, kept separate from the real archive and chart metrics. Its
+records and JSON downloads retain `illustrative: true` and `source:
+authored-example`, with no real-run provenance link. The visible Illustration
+tag is currently hidden at the owner's request; it can be restored with
+`ExampleTrace.setIllustrationLabelVisible(true)`.
+
 The featured **One function, three generations** story links directly to three
 Coder-3B reference records (steps 7, 15 and 18). Toggle a plain word and a
 punctuation case to compare their outputs, checked offline against the original
