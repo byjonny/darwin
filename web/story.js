@@ -29,7 +29,7 @@ const PalindromeStory = {
       link.title = `Coder-3B · step ${task.step} · task_buffer.jsonl line ${task.source_line}`;
       link.addEventListener('click', (event) => {
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        event.preventDefault(); globalThis.history?.replaceState(null, '', link.getAttribute('href')); openRecord(task.id);
+        openRecord(task.id);
       });
       card.append(result, el('p', 'story-evidence', record.evidence), link);
       cards.append(card);

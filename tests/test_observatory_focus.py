@@ -26,6 +26,8 @@ class Element {
     setAttribute(name, value) { this.attributes[name] = value; }
     append(...children) { this.children.push(...children); }
     replaceChildren(...children) { this.children = children; }
+    focus() {}
+    scrollIntoView() { this.scrolled = true; }
 }
 const elements = new Map();
 const element = id => {
@@ -106,6 +108,16 @@ let tick;
         assert.equal(prevented, false);
         assert.equal(element('step-label').textContent, '07 / 20');
     }
+    sandbox.location = {hash: '#record=sps_c3base_r1%3A126'};
+    sandbox.restoreArchiveFragment();
+    assert.equal(element('step-label').textContent, '15 / 20');
+    assert.ok(element('source-line').textContent.includes('task_buffer.jsonl:126'));
+    sandbox.location.hash = '#record=sps_c3base_r1%3A70';
+    sandbox.restoreArchiveFragment();
+    assert.equal(element('step-label').textContent, '07 / 20');
+    sandbox.location.hash = '#palindrome-story';
+    sandbox.restoreArchiveFragment();
+    assert.equal(element('palindrome-story').scrolled, true);
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """],
         cwd=Path(__file__).resolve().parents[1],

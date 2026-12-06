@@ -69,6 +69,18 @@ function openArchivedRecord(id, scroll = true) {
     $('inspector').tabIndex = -1; $('inspector').focus({ preventScroll: true });
   }
 }
+function restoreArchiveFragment() {
+  if (!state.data) return;
+  const hash = globalThis.location?.hash || '';
+  const requested = hash.match(/^#record=(.+)$/)?.[1];
+  if (requested) {
+    let id; try { id = decodeURIComponent(requested); } catch { return; }
+    if (state.taskId !== id || state.stage !== 0) openArchivedRecord(id);
+  } else if (hash === '#palindrome-story') {
+    stop(); $('palindrome-story').scrollIntoView({ behavior: 'instant', block: 'start' });
+  }
+}
+globalThis.addEventListener?.('hashchange', restoreArchiveFragment);
 function visibleTasks() {
   const query = $('task-search').value.trim().toLowerCase();
   return run().tasks.filter((t) => ($('task-scope').value === 'run' || t.step === metric().step) && (!query || `${t.description} ${t.code} ${t.inputs.join(' ')}`.toLowerCase().includes(query)));
@@ -245,8 +257,7 @@ async function init() {
     renderOutcomes();
     chooseRun(state.data.runs[0].id);
     PalindromeStory.render(state.data, openArchivedRecord);
-    const requestedRecord = globalThis.location?.hash.match(/^#record=(.+)$/)?.[1];
-    if (requestedRecord) openArchivedRecord(decodeURIComponent(requestedRecord));
+    restoreArchiveFragment();
   } catch (error) { $('load-error').hidden = false; console.error(error); }
 }
 init();
