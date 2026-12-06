@@ -62,8 +62,22 @@ uv pip install --python .venv/bin/python -e ".[dev,modal]"
 
 `modal_observatory.py` serves only the static `web/` assets using Starlette.
 It scales to zero, allows at most one 0.25-CPU / 256-MiB container, and never
-imports `modal_app.py` or starts its GPU training functions. The public replay
-contains only the scripted demo, not private training data or credentials.
+imports `modal_app.py` or starts its GPU training functions. The landing page
+shows the supplied overnight SPS / ASP leaderboard, with matching base-model
+comparisons, both seeds, and explicit post-hoc peak caveats. The older scripted
+CPU replay remains at `/replay.html`, separate from the measured results.
+
+`web/leaderboard.md` is the supplied source; `web/results.json` contains its 60
+unique evaluations (duplicate checkpoint rows removed). Refresh it with:
+
+```bash
+.venv/bin/python -m darwin.leaderboard web/leaderboard.md
+```
+
+The attacker example is hand-written, not a model artifact from the overnight
+runs. It is available in `darwin/attacker_example.py` and as a downloadable copy
+at `web/attacker_example.py`; run `.venv/bin/python -m darwin.attacker_example`
+to reproduce its two counterexamples. The page does not execute any code.
 
 ### Local zero-GPU smoke test & unit tests
 
