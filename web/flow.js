@@ -189,7 +189,6 @@ function openIntervalTrace() {
 }
 $('skill-example-nav').addEventListener('click', (event) => {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !state.data) return;
-  event.preventDefault();
   openIntervalTrace();
 });
 function renderOutcomes() {
