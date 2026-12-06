@@ -76,7 +76,23 @@ The site has no frontend dependencies or build step. It never executes the
 displayed code or launches models. Fonts load from Google Fonts with system
 fallbacks. No service worker is registered.
 
-For a public URL without Devin sign-in, deploy the separate **CPU-only** Modal app:
+The public Observatory is hosted at
+[darwin-observatory.vercel.app](https://darwin-observatory.vercel.app/), without
+sign-in. Deploy the static site to **Vercel** from the repository root. Import
+the repository with the **Other** framework preset, or
+use the Vercel CLI after signing in:
+
+```bash
+npx vercel --prod
+```
+
+`vercel.json` disables dependency installation and build commands and publishes
+only `web/`. `.vercelignore` limits uploads to those static assets and the
+hosting configuration. No Python environment, serverless functions, model
+weights, or GPU jobs are needed. The UI and archived run records are unchanged;
+fragment links such as `/#interval-skills` work on the new host.
+
+Alternatively, deploy the separate **CPU-only** Modal app:
 
 ```bash
 uv pip install --python .venv/bin/python -e ".[dev,modal]"

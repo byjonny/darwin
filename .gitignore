@@ -13,3 +13,4 @@ runs/
 *.pt
 *.safetensors
 .DS_Store
+.vercel/
