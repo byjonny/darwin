@@ -24,6 +24,68 @@ One shared LoRA policy plays three roles, verified purely by isolated Python exe
 
 ## Quickstart
 
+### Interactive observatory (zero GPU)
+
+```bash
+python -m http.server 8080 --bind 0.0.0.0 --directory web
+```
+
+**Nature based model improvement** is a black-and-green, slide-style monitor of
+the real Mutate → Select → Survive → Inherit → Evolve flow. Choose either of the
+two selected base-model runs (Coder-1.5B or Coder-3B), scrub its first 20 training
+steps, and inspect the model's exact task descriptions, reference code, inputs,
+solver pass aggregates, training metrics, and checkpoint handoff. The archive
+contains 261 saved learnable tasks and 40 step records, not synthetic demo data.
+
+The featured **One function, three generations** story links directly to three
+Coder-3B reference records (steps 7, 15 and 18). Toggle a plain word and a
+punctuation case to compare their outputs, checked offline against the original
+and comment-shortened code. The Predator attack is explicitly illustrative:
+these are hand-picked tasks, not tracked descendants or evidence of causation;
+correct palindrome references also exist at steps 1 and 3. Record links are
+shareable and open the exact task in the full browser below. The loop judges
+attacks against its reference; an attack alone cannot repair a wrong reference.
+
+The original runs did not persist rejected proposals or individual solver
+programs. These gaps are shown explicitly. No Predator ran in the selected SPS
+runs; that branch exposes only its implementation, never a fabricated trace.
+Verified-task counts can include replay. `n_updates` is a count of cached
+training sequences, not optimizer steps. The two models were trained
+independently, not as generations of one another.
+
+The site has no frontend dependencies or build step. It never executes the
+displayed code or launches models. Fonts load from Google Fonts with system
+fallbacks. No service worker is registered.
+
+For a public URL without Devin sign-in, deploy the separate **CPU-only** Modal app:
+
+```bash
+uv pip install --python .venv/bin/python -e ".[dev,modal]"
+.venv/bin/modal deploy modal_observatory.py
+```
+
+`modal_observatory.py` serves only the static `web/` assets using Starlette.
+It scales to zero, allows at most one 0.25-CPU / 256-MiB container, and never
+imports `modal_app.py` or starts its GPU training functions.
+
+`web/runs.json` is a snapshot of the selected runs' `config.json`,
+`metrics.jsonl`, and `task_buffer.jsonl` from Account 1's `asp-modal-vol`.
+It retains source paths, original task line numbers, and SHA-256 hashes of the
+downloaded files. After downloading those three files for each selected run to
+`<artifact-root>/<run-name>/`, regenerate it without executing any model code:
+
+```bash
+.venv/bin/python -m darwin.run_artifacts <artifact-root> \
+  --prompt-source <bundle-root>/asp_modal/sps.py \
+  --runs sps_c15base_r1 sps_c3base_r1 --through-step 20
+```
+
+`web/outcomes.json` transcribes the selected step-20 evaluations from the supplied
+final report: HumanEval completion 40.9 → 63.4 for Coder-1.5B and chat 56.7 → 76.8
+for Coder-3B. Modes are labeled, not conflated. The Coder-3B chat/completion and
+MBPP significance caveats remain visible in the Evolve inspector. The full
+historical leaderboard is retained only as a test fixture, not served publicly.
+
 ### Local zero-GPU smoke test & unit tests
 
 ```bash

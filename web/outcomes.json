@@ -1,0 +1,27 @@
+{
+  "source": "Owner-supplied final_report.md, including the Coder-3B follow-up",
+  "runs": {
+    "sps_c15base_r1": {
+      "step": 20,
+      "label": "Coder-1.5B base",
+      "humaneval": [40.9, 63.4],
+      "humaneval_mode": "completion",
+      "mbpp": [70.0, 71.2],
+      "mbpp_mode": "3-shot",
+      "bsb": [5.6, 18.9],
+      "note": "Step 20, with the base evaluated in its best mode. The larger step-30 checkpoint is not included because MBPP regressed.",
+      "url": "https://modal.com/apps/jonas-walcher/main/ap-rGagkxUGY3BNP9KAkCNICX"
+    },
+    "sps_c3base_r1": {
+      "step": 20,
+      "label": "Coder-3B base",
+      "humaneval": [56.7, 76.8],
+      "humaneval_mode": "chat",
+      "mbpp": [71.6, 73.9],
+      "mbpp_mode": "3-shot",
+      "bsb": [22.8, 29.4],
+      "note": "Step 20 was fixed in advance. The large HumanEval gain is in chat mode; completion improved 45.7 → 49.4, not statistically significant. MBPP best-mode gain is also not statistically significant.",
+      "url": "https://modal.com/apps/jonas-walcher/main/ap-XH1Eww4sTx5Wu6EncTgwTr"
+    }
+  }
+}

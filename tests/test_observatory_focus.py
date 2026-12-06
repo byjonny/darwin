@@ -1,0 +1,131 @@
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="JavaScript runtime required")
+def test_step_bars_and_outcome_cards_keep_their_button_nodes():
+    subprocess.run(
+        ["node", "-e", r"""
+const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
+const {runInNewContext} = require('node:vm');
+
+class Element {
+    constructor() {
+        this.handlers = {};
+        this.children = [];
+        this.dataset = {};
+        this.style = {};
+        this.attributes = {};
+        this.classList = {toggle() {}, remove() {}, add() {}};
+    }
+    addEventListener(type, fn) { this.handlers[type] = fn; }
+    setAttribute(name, value) { this.attributes[name] = value; }
+    append(...children) { this.children.push(...children); }
+    replaceChildren(...children) { this.children = children; }
+    focus() {}
+    scrollIntoView() { this.scrolled = true; }
+}
+const elements = new Map();
+const element = id => {
+    if (!elements.has(id)) elements.set(id, new Element());
+    return elements.get(id);
+};
+const document = {
+    body: new Element(),
+    getElementById: element,
+    querySelectorAll: () => [],
+    querySelector: () => null,
+    createElement: () => new Element(),
+};
+
+let tick;
+(async () => {
+    const sandbox = {
+        document, Option: class {}, clearInterval() {}, setInterval(fn) { tick = fn; return 1; },
+        fetch: async url => ({ok: true, json: async () => JSON.parse(readFileSync('web/' + url))}),
+        console,
+    };
+    await runInNewContext(readFileSync('web/evidence.js', 'utf8') + '\n' + readFileSync('web/story.js', 'utf8') + '\n' + readFileSync('web/flow.js', 'utf8'), sandbox);
+    const bars = element('step-bars');
+    const firstBar = bars.children[0];
+    const nextBar = bars.children[1];
+    nextBar.handlers.click();
+    assert.equal(bars.children[1], nextBar);
+    assert.equal(firstBar.attributes['aria-pressed'], 'false');
+    assert.equal(nextBar.attributes['aria-pressed'], 'true');
+    assert.equal(element('step-label').textContent, '02 / 20');
+
+    const lineage = element('lineage');
+    const firstCard = lineage.children[0];
+    const secondCard = lineage.children[1];
+    secondCard.handlers.click();
+    assert.equal(lineage.children[1], secondCard);
+    assert.equal(firstCard.attributes['aria-pressed'], 'false');
+    assert.equal(secondCard.attributes['aria-pressed'], 'true');
+    assert.equal(element('run-select').value, secondCard.dataset.run);
+    assert.notEqual(bars.children[0], firstBar);
+    assert.equal(bars.children.at(-1).attributes['aria-pressed'], 'true');
+    assert.ok(element('inspector-role').textContent.includes('EVOLVE'));
+    element('task-scope').value = 'run';
+    element('task-scope').handlers.change();
+    assert.ok(element('inspector-role').textContent.includes('EVOLVE'));
+    sandbox.setStage(0);
+    bars.children[6].handlers.click();
+    element('play').handlers.click();
+    for (let stage = 0; stage < 4; stage++) tick();
+    assert.ok(element('inspector-role').textContent.includes('EVOLVE'));
+    element('play').handlers.click();
+    assert.ok(element('play').textContent.includes('Resume'));
+    element('play').handlers.click();
+    assert.ok(element('inspector-role').textContent.includes('EVOLVE'));
+    tick();
+    assert.equal(element('step-label').textContent, '08 / 20');
+    assert.ok(element('inspector-role').textContent.includes('MUTATE'));
+    element('play').handlers.click();
+    bars.children[19].handlers.click();
+    element('play').handlers.click();
+    for (let stage = 0; stage < 4; stage++) tick();
+    element('play').handlers.click();
+    element('play').handlers.click();
+    tick();
+    assert.equal(element('step-label').textContent, '20 / 20');
+    assert.ok(element('inspector-role').textContent.includes('EVOLVE'));
+    assert.equal(element('play').textContent, '▶ Replay flow');
+    element('play').handlers.click();
+    assert.equal(element('step-label').textContent, '01 / 20');
+    assert.ok(element('inspector-role').textContent.includes('MUTATE'));
+    sandbox.openArchivedRecord('sps_c3base_r1:70', false);
+    assert.equal(element('step-label').textContent, '07 / 20');
+    assert.ok(element('source-line').textContent.includes('task_buffer.jsonl:70'));
+    const link = element('story-cards').children[1].children.at(-1);
+    for (const modifier of ['metaKey', 'ctrlKey', 'shiftKey', 'altKey']) {
+        let prevented = false;
+        link.handlers.click({button: 0, [modifier]: true, preventDefault() { prevented = true; }});
+        assert.equal(prevented, false);
+        assert.equal(element('step-label').textContent, '07 / 20');
+    }
+    sandbox.location = {hash: '#palindrome-story'};
+    link.handlers.click({button: 0});
+    assert.equal(element('step-label').textContent, '07 / 20');
+    sandbox.location.hash = '#record=sps_c3base_r1%3A126';
+    sandbox.restoreArchiveFragment();
+    assert.equal(element('step-label').textContent, '15 / 20');
+    assert.ok(element('source-line').textContent.includes('task_buffer.jsonl:126'));
+    bars.children[6].handlers.click();
+    link.handlers.click({button: 0});
+    assert.equal(element('step-label').textContent, '15 / 20');
+    sandbox.location.hash = '#record=sps_c3base_r1%3A70';
+    sandbox.restoreArchiveFragment();
+    assert.equal(element('step-label').textContent, '07 / 20');
+    sandbox.location.hash = '#palindrome-story';
+    sandbox.restoreArchiveFragment();
+    assert.equal(element('palindrome-story').scrolled, true);
+})().catch(error => { console.error(error); process.exitCode = 1; });
+"""],
+        cwd=Path(__file__).resolve().parents[1],
+        check=True,
+    )
