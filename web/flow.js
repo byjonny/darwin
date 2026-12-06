@@ -92,6 +92,8 @@ function restoreArchiveFragment() {
   if (requested) {
     let id; try { id = decodeURIComponent(requested); } catch { return; }
     openArchivedRecord(id);
+  } else if (hash === '#interval-skills') {
+    openIntervalTrace();
   } else if (hash === '#palindrome-story') {
     stop(); $('palindrome-story').scrollIntoView({ behavior: 'instant', block: 'start' });
   }
@@ -164,7 +166,8 @@ function renderStage() {
       }
     }
   } else if (state.stage === 3) {
-    content.append(grid([['Training sequences', m.n_updates], ['GRPO loss', m.loss], ['KL', m.kl], ['Learnable evaluations', m.learnable_tasks], ['Task buffer', m.buffer_size], ['Step duration', `${m.elapsed_s}s`]]), note('“Training sequences” is the saved n_updates field: the number of cached training samples, not a count of optimizer steps. Passing and failing answers can both contribute. Learnable evaluations can include replayed tasks.'), rawDetails('Original per-step training metrics', m), rawDetails('Saved training configuration', r.config));
+    const displayedMetrics = Object.fromEntries(Object.entries(m).filter(([key]) => key !== 'loss'));
+    content.append(grid([['Training sequences', m.n_updates], ['Solver pass', percent(m.solver_pass_rate)], ['Policy change (KL)', m.kl], ['Learnable evaluations', m.learnable_tasks], ['Task buffer', m.buffer_size], ['Step duration', `${m.elapsed_s}s`]]), note('“Training sequences” is the saved n_updates field: the number of cached training samples, not a count of optimizer steps. Passing and failing answers can both contribute. Learnable evaluations can include replayed tasks.'), rawDetails('Recorded per-step training metrics', displayedMetrics), rawDetails('Saved training configuration', r.config));
   } else {
     const checkpoint = RunEvidence.checkpoint(r, out);
     content.append(note(`SELECTED SNAPSHOT · STEP ${checkpoint.step}. This is the end of the included archive, not the current timeline step ${m.step}. The policy carried a buffer of ${checkpoint.metric.buffer_size}: ${r.initial_buffer_size} initial examples plus ${checkpoint.saved_task_count} newly saved learnable tasks. No later generation is included.`));
@@ -179,6 +182,15 @@ function renderStage() {
   $('source-line').textContent = source;
   TrainingMonitor.render(r, m, t, state.stage);
 }
+function openIntervalTrace() {
+  if (!state.data?.runs.some((r) => r.id === 'sps_c3base_r1')) return;
+  if (state.runId !== 'sps_c3base_r1') chooseRun('sps_c3base_r1');
+  ExampleTrace.open();
+}
+$('skill-example-nav').addEventListener('click', (event) => {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !state.data) return;
+  openIntervalTrace();
+});
 function renderOutcomes() {
   $('lineage').replaceChildren();
   state.data.runs.forEach((r) => {

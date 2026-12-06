@@ -40,12 +40,21 @@ contains 261 saved learnable tasks and 40 step records, not synthetic demo data.
 The overview comes first: visible Proposer and Solver contexts share one policy,
 and the Learner returns updated weights to both. These are role contexts, not
 claims of independently trained models or live GPU processes. **Replay training**
-plays the saved steps with synchronized loss, KL, solver pass rate, task memory,
+plays the saved steps with synchronized solver pass rate, task memory, KL,
 reference preview and inspector; pause/resume and 1×/2×/4× speed work without
-starting training. The chart can show GRPO loss, KL divergence, solver pass rate
-or proposer reward. Loss is not held-out accuracy. **Evolutionary behavior**
+starting training. The chart opens on solver pass rate; task memory, KL
+divergence and proposer reward are also available. **Evolutionary behavior**
 marks saved variation, task-level selection and inherited memory, with jump
 links to real records. The palindrome story sits below this overview.
+
+The orange **Interval skills** marker on the Coder-3B monitor opens five task
+records in the normal inspector layout: an unsolved merge task, overlap and
+sorting subskills, their composition, and a new free-slots task. This is an
+authored example, kept separate from the real archive and chart metrics. Its
+records and JSON downloads retain `illustrative: true` and `source:
+authored-example`, with no real-run provenance link. The visible Illustration
+tag is currently hidden at the owner's request; it can be restored with
+`ExampleTrace.setIllustrationLabelVisible(true)`.
 
 The featured **One function, three generations** story links directly to three
 Coder-3B reference records (steps 7, 15 and 18). Toggle a plain word and a
