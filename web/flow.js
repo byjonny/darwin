@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const state = { data: null, outcomes: null, runId: '', stepIndex: 0, stage: 0, taskId: null, timer: null, paused: false };
+const state = { data: null, outcomes: null, runId: '', stepIndex: 0, stage: 0, taskId: null, timer: null, paused: false, playbackMode: 'flow' };
 const run = () => state.data.runs.find((r) => r.id === state.runId);
 const metric = () => run().metrics[state.stepIndex];
 const task = () => run().tasks.find((t) => t.id === state.taskId);
@@ -26,7 +26,12 @@ function grid(values) {
   values.forEach(([label, value]) => { const c = el('div', 'data-cell'); c.append(el('span', '', label), el('strong', '', String(value))); g.append(c); });
   return g;
 }
-function stop(paused = false) { clearInterval(state.timer); state.timer = null; state.paused = paused; $('play').textContent = paused ? '▶ Resume replay' : '▶ Replay flow'; document.body.classList.remove('replaying'); }
+function stop(paused = false) {
+  clearInterval(state.timer); state.timer = null; state.paused = paused;
+  $('play').textContent = paused && state.playbackMode === 'flow' ? '▶ Resume replay' : '▶ Replay flow';
+  $('training-play').textContent = paused && state.playbackMode === 'training' ? '▶ Resume training' : '▶ Replay training';
+  document.body.classList.remove('replaying');
+}
 function revealStage() {
   const viewport = document.querySelector('.flow-scroll');
   const active = document.querySelector(state.stage < 0 ? '#predator' : `[data-stage="${state.stage}"]`);
@@ -47,7 +52,13 @@ function chooseRun(id, end = false) {
   const changed = state.runId !== id;
   stop(); state.runId = id; state.stepIndex = end ? run().metrics.length - 1 : firstTaskStepIndex(run()); state.taskId = null; state.stage = end ? 4 : 0;
   $('run-select').value = id; $('task-search').value = ''; $('task-scope').value = 'step';
-  if (changed) renderStepBars();
+  if (changed) {
+    renderStepBars();
+    TrainingMonitor.configure(run(), (event) => {
+      if (event.recordId) openArchivedRecord(event.recordId, false);
+      else { stop(); state.stage = 3; chooseStep(run().metrics.findIndex((m) => m.step === event.step)); }
+    });
+  }
   [...$('lineage').children].forEach((card) => {
     const selected = card.dataset.run === id;
     card.classList.toggle('current', selected); card.setAttribute('aria-pressed', String(selected));
@@ -165,6 +176,7 @@ function renderStage() {
     source = `${r.sources['config.json'].path} · selected snapshot step ${checkpoint.step}; evaluations, when present, come from the supplied final report`;
   }
   $('source-line').textContent = source;
+  TrainingMonitor.render(r, m, t, state.stage);
 }
 function renderOutcomes() {
   $('lineage').replaceChildren();
@@ -225,8 +237,8 @@ $('next-step').addEventListener('click', () => { stop(); chooseStep(state.stepIn
   chooseTask(run().tasks[index + direction]);
 }));
 $('play').addEventListener('click', () => {
-  if (state.timer) { stop(true); return; }
-  const resumed = state.paused; state.paused = false;
+  if (state.timer) { if (state.playbackMode === 'flow') { stop(true); return; } stop(); }
+  const resumed = state.paused && state.playbackMode === 'flow'; state.paused = false; state.playbackMode = 'flow';
   if (state.stage < 0) setStage(0);
   else if (state.stage === 4 && !resumed) {
     state.stage = 0;
@@ -241,6 +253,30 @@ $('play').addEventListener('click', () => {
     } else setStage(state.stage + 1);
   }, 2200);
 });
+function toggleTrainingReplay() {
+  if (!state.data) return;
+  if (state.timer) { if (state.playbackMode === 'training') { stop(true); return; } stop(); }
+  const resumed = state.paused && state.playbackMode === 'training';
+  state.paused = false; state.playbackMode = 'training'; state.stage = 3;
+  if (!resumed) chooseStep(0); else renderStage();
+  $('training-play').textContent = 'Ⅱ Pause training';
+  document.body.classList.add('replaying');
+  state.timer = setInterval(() => {
+    if (state.stepIndex === run().metrics.length - 1) { stop(); return; }
+    chooseStep(state.stepIndex + 1);
+  }, Number($('training-speed').value) || 1200);
+}
+$('training-play').addEventListener('click', toggleTrainingReplay);
+$('training-speed').addEventListener('change', () => {
+  if (state.timer && state.playbackMode === 'training') { stop(true); toggleTrainingReplay(); }
+});
+$('chart-metric').addEventListener('change', () => { if (state.data) TrainingMonitor.render(run(), metric(), task(), state.stage); });
+document.querySelectorAll('[data-instance-stage]').forEach((button) => button.addEventListener('click', () => {
+  if (!state.data) return;
+  stop(); setStage(Number(button.dataset.instanceStage));
+  $('explorer').scrollIntoView({ behavior: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+  $('inspector').tabIndex = -1; $('inspector').focus({ preventScroll: true });
+}));
 $('download-record').addEventListener('click', () => {
   const data = { ...RunEvidence.record(run(), metric(), task(), state.stage, state.data.templates, state.outcomes.runs[run().id]), limitations: state.data.limitations };
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
@@ -256,7 +292,7 @@ async function init() {
     state.data.runs = state.data.runs.filter((r) => r.metrics?.length);
     if (!state.data.runs.length) throw new Error('No recorded steps are available');
     $('run-select').replaceChildren(...state.data.runs.map((r) => new Option(`${runLabel(r)} · selected step ${r.selected_step}`, r.id)));
-    ['run-select', 'step-slider', 'play'].forEach((id) => { $(id).disabled = false; });
+    ['run-select', 'step-slider', 'play', 'training-play'].forEach((id) => { $(id).disabled = false; });
     $('archive-total').textContent = `${state.data.runs.length} selected runs · ${state.data.runs.reduce((n, r) => n + r.metrics.length, 0)} steps · ${state.data.runs.reduce((n, r) => n + r.tasks.length, 0)} model-written tasks`;
     renderOutcomes();
     chooseRun(state.data.runs[0].id);

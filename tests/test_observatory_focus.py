@@ -40,16 +40,17 @@ const document = {
     querySelectorAll: () => [],
     querySelector: () => null,
     createElement: () => new Element(),
+    createElementNS: () => new Element(),
 };
 
-let tick;
+let tick, cadence;
 (async () => {
     const sandbox = {
-        document, Option: class {}, clearInterval() {}, setInterval(fn) { tick = fn; return 1; },
+        document, Option: class {}, clearInterval() {}, setInterval(fn, delay) { tick = fn; cadence = delay; return 1; },
         fetch: async url => ({ok: true, json: async () => JSON.parse(readFileSync('web/' + url))}),
         console,
     };
-    await runInNewContext(readFileSync('web/evidence.js', 'utf8') + '\n' + readFileSync('web/story.js', 'utf8') + '\n' + readFileSync('web/flow.js', 'utf8'), sandbox);
+    await runInNewContext(readFileSync('web/evidence.js', 'utf8') + '\n' + readFileSync('web/story.js', 'utf8') + '\n' + readFileSync('web/monitor.js', 'utf8') + '\n' + readFileSync('web/flow.js', 'utf8'), sandbox);
     const bars = element('step-bars');
     const firstBar = bars.children[0];
     const nextBar = bars.children[1];
@@ -124,6 +125,47 @@ let tick;
     sandbox.location.hash = '#palindrome-story';
     sandbox.restoreArchiveFragment();
     assert.equal(element('palindrome-story').scrolled, true);
+    element('training-play').handlers.click();
+    assert.equal(element('step-label').textContent, '01 / 20');
+    assert.ok(element('inspector-role').textContent.includes('INHERIT'));
+    assert.equal(cadence, 1200);
+    tick();
+    assert.equal(element('step-label').textContent, '02 / 20');
+    element('training-play').handlers.click();
+    assert.ok(element('training-play').textContent.includes('Resume'));
+    element('training-speed').value = '600';
+    element('training-play').handlers.click();
+    assert.equal(element('step-label').textContent, '02 / 20');
+    assert.equal(cadence, 600);
+    tick();
+    assert.equal(element('step-label').textContent, '03 / 20');
+    const archive = JSON.parse(readFileSync('web/runs.json'));
+    const step3 = archive.runs[1].metrics[2];
+    assert.equal(Number(element('training-loss').textContent), step3.loss);
+    assert.equal(element('training-buffer').textContent, `${step3.buffer_size} tasks`);
+    assert.equal(element('instance-sequences').textContent, `${step3.n_updates} sequences`);
+    element('chart-metric').value = 'kl';
+    element('chart-metric').handlers.change();
+    assert.equal(Number(element('chart-value').textContent), step3.kl);
+    assert.ok(element('metric-chart').attributes['aria-label'].includes('KL divergence at recorded step 3'));
+    element('play').handlers.click();
+    assert.equal(cadence, 2200);
+    assert.equal(element('training-play').textContent, '▶ Replay training');
+    element('training-play').handlers.click();
+    assert.equal(element('step-label').textContent, '01 / 20');
+    assert.equal(element('play').textContent, '▶ Replay flow');
+    for (let index = 0; index < 20; index++) tick();
+    assert.equal(element('step-label').textContent, '20 / 20');
+    assert.equal(element('training-play').textContent, '▶ Replay training');
+    const behaviorMarker = element('behavior-events').children[1];
+    behaviorMarker.handlers.click();
+    assert.equal(element('step-label').textContent, '15 / 20');
+    assert.ok(element('source-line').textContent.includes('task_buffer.jsonl:126'));
+    assert.equal(element('behavior-events').children[1], behaviorMarker);
+    firstCard.handlers.click();
+    assert.equal(element('training-play').textContent, '▶ Replay training');
+    assert.equal(element('chart-step').textContent, 'STEP 03 / 20');
+    assert.ok(element('policy-model').textContent.includes('1.5B'));
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """],
         cwd=Path(__file__).resolve().parents[1],
