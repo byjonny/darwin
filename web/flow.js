@@ -23,8 +23,14 @@ function grid(values) {
 function stop() { clearInterval(state.timer); state.timer = null; $('play').textContent = '▶ Replay flow'; document.body.classList.remove('replaying'); }
 function setStage(stage) { state.stage = stage; renderStage(); }
 function chooseRun(id, end = false) {
+  const changed = state.runId !== id;
   stop(); state.runId = id; state.stepIndex = end ? run().metrics.length - 1 : 0; state.taskId = null; state.stage = end ? 4 : 0;
   $('run-select').value = id; $('task-search').value = ''; $('task-scope').value = 'step';
+  if (changed) renderStepBars();
+  [...$('lineage').children].forEach((card) => {
+    const selected = card.dataset.run === id;
+    card.classList.toggle('current', selected); card.setAttribute('aria-pressed', String(selected));
+  });
   $('step-slider').max = run().metrics.length; render();
 }
 function chooseStep(index) { state.stepIndex = Math.max(0, Math.min(run().metrics.length - 1, index)); state.taskId = null; render(); }
@@ -98,10 +104,19 @@ function renderOutcomes() {
   $('lineage').replaceChildren();
   state.data.runs.forEach((r) => {
     const out = state.outcomes.runs[r.id];
-    const card = el('button', `generation${r.id === state.runId ? ' current' : ''}`); card.type = 'button'; card.setAttribute('aria-pressed', String(r.id === state.runId));
+    const card = el('button', 'generation'); card.type = 'button'; card.dataset.run = r.id;
     card.append(el('small', '', `BASE → STEP ${r.selected_step} / SEED ${r.seed}`), el('strong', '', out.label), el('span', '', `HumanEval ${out.humaneval[0].toFixed(1)} → ${out.humaneval[1].toFixed(1)}% · ${out.humaneval_mode}`), el('span', '', `MBPP ${out.mbpp[0].toFixed(1)} → ${out.mbpp[1].toFixed(1)}% · ${out.mbpp_mode}`), el('span', 'generation-path', `${r.tasks.length} saved tasks · ${r.metrics.length} recorded steps · independently trained, not generations of one another`));
     card.addEventListener('click', () => chooseRun(r.id, true)); $('lineage').append(card);
   });
+}
+function renderStepBars() {
+  $('step-bars').replaceChildren(...run().metrics.map((entry, index) => {
+    const bar = el('button'); bar.type = 'button';
+    bar.setAttribute('aria-label', `Step ${entry.step}: ${percent(entry.solver_pass_rate)} solver pass rate`);
+    const fill = el('span'); fill.style.height = `${entry.solver_pass_rate * 100}%`; bar.append(fill);
+    bar.title = `Step ${entry.step} · ${percent(entry.solver_pass_rate)} solver pass`;
+    bar.addEventListener('click', () => { stop(); chooseStep(index); }); return bar;
+  }));
 }
 function render() {
   const r = run(), m = metric();
@@ -114,15 +129,12 @@ function render() {
   $('stat-inherit').textContent = `${m.n_updates} training sequences`;
   $('stat-evolve').textContent = `${m.buffer_size} tasks in buffer`;
   $('step-evidence').textContent = `STEP ${m.step} · ${m.proposals} new proposals · verified-task evaluations may include replay · ${m.learnable_tasks} learnable evaluations · ${r.tasks.filter((t) => t.step === m.step).length} newly saved tasks · ${m.elapsed_s}s`;
-  $('step-bars').replaceChildren(...r.metrics.map((entry, index) => {
-    const bar = el('button', index === state.stepIndex ? 'current' : ''); bar.type = 'button';
-    bar.setAttribute('aria-label', `Step ${entry.step}: ${percent(entry.solver_pass_rate)} solver pass rate`); bar.setAttribute('aria-pressed', String(index === state.stepIndex));
-    const fill = el('span'); fill.style.height = `${entry.solver_pass_rate * 100}%`; bar.append(fill);
-    bar.title = `Step ${entry.step} · ${percent(entry.solver_pass_rate)} solver pass`;
-    bar.addEventListener('click', () => { stop(); chooseStep(index); }); return bar;
-  }));
+  [...$('step-bars').children].forEach((bar, index) => {
+    const selected = index === state.stepIndex;
+    bar.classList.toggle('current', selected); bar.setAttribute('aria-pressed', String(selected));
+  });
   $('prev-step').disabled = state.stepIndex === 0; $('next-step').disabled = state.stepIndex === r.metrics.length - 1;
-  renderTasks(); renderStage(); renderOutcomes();
+  renderTasks(); renderStage();
 }
 document.querySelectorAll('[data-stage]').forEach((b) => b.addEventListener('click', () => { if (!state.data) return; stop(); setStage(Number(b.dataset.stage)); }));
 $('predator').addEventListener('click', () => { if (!state.data) return; stop(); setStage(-1); });
@@ -156,6 +168,7 @@ async function init() {
     $('run-select').replaceChildren(...state.data.runs.map((r) => new Option(`${state.outcomes.runs[r.id].label} · selected step ${r.selected_step}`, r.id)));
     ['run-select', 'step-slider', 'play'].forEach((id) => { $(id).disabled = false; });
     $('archive-total').textContent = `${state.data.runs.length} selected runs · ${state.data.runs.reduce((n, r) => n + r.metrics.length, 0)} steps · ${state.data.runs.reduce((n, r) => n + r.tasks.length, 0)} model-written tasks`;
+    renderOutcomes();
     chooseRun('sps_c15base_r1');
   } catch (error) { $('load-error').hidden = false; console.error(error); }
 }
