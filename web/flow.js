@@ -31,7 +31,8 @@ function chooseStep(index) { state.stepIndex = Math.max(0, Math.min(run().metric
 function renderTasks() {
   const query = $('task-search').value.trim().toLowerCase();
   const available = run().tasks.filter((t) => ($('task-scope').value === 'run' || t.step === metric().step) && (!query || `${t.description} ${t.code} ${t.inputs.join(' ')}`.toLowerCase().includes(query)));
-  if (!available.some((t) => t.id === state.taskId)) state.taskId = (available.find((t) => t.solve_rate === .5) || available[0])?.id ?? null;
+  const currentStepTasks = available.filter((t) => t.step === metric().step);
+  if (!currentStepTasks.some((t) => t.id === state.taskId)) state.taskId = (currentStepTasks.find((t) => t.solve_rate === .5) || currentStepTasks[0])?.id ?? null;
   $('task-count').textContent = `${available.length} / ${run().tasks.length} saved`;
   const list = $('task-list'); list.replaceChildren();
   available.forEach((t) => {
