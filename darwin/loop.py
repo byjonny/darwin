@@ -46,15 +46,6 @@ from darwin.sandbox import (
 )
 
 
-def _load_buffer(init_buffer: Optional[str]) -> List[Dict[str, Any]]:
-    buffer: List[Dict[str, Any]] = [dict(t) for t in SEED_TASKS]
-    if init_buffer and Path(init_buffer).exists():
-        for line in Path(init_buffer).read_text(encoding="utf-8").splitlines():
-            if line.strip():
-                buffer.append(json.loads(line))
-    return buffer
-
-
 def run_generation(
     cfg: DarwinConfig,
     backend: Optional[Any] = None,
@@ -82,9 +73,18 @@ def run_generation(
             learning_rate=cfg.learning_rate,
         )
 
-    buffer = _load_buffer(cfg.init_buffer)
+    inherited: List[Dict[str, Any]] = []
+    if cfg.init_buffer and Path(cfg.init_buffer).exists():
+        for line in Path(cfg.init_buffer).read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                inherited.append(json.loads(line))
+    buffer: List[Dict[str, Any]] = [dict(t) for t in SEED_TASKS] + inherited
     buffer_path = out_dir / "task_buffer.jsonl"
     metrics_path = out_dir / "metrics.jsonl"
+    with open(buffer_path, "w", encoding="utf-8") as f:
+        for rec in inherited:
+            f.write(json.dumps(rec) + "\n")
+    metrics_path.write_text("", encoding="utf-8")
     pool = ThreadPoolExecutor(max_workers=cfg.max_workers)
     history: List[Dict[str, Any]] = []
 
@@ -199,8 +199,12 @@ def run_generation(
                     attack_sample_valid_counts[ti].append(len(v_inps))
                     attack_sample_asserts[ti].append(a_asserts)
                     for inp, asrt in zip(v_inps, a_asserts):
-                        if inp not in seen_per_task[ti] and len(task_attack_inputs[ti]) < cfg.max_attack_inputs_per_task:
-                            seen_per_task[ti].add(inp)
+                        try:
+                            canon_key = repr(ast.literal_eval(inp))
+                        except Exception:
+                            canon_key = inp.strip()
+                        if canon_key not in seen_per_task[ti] and len(task_attack_inputs[ti]) < cfg.max_attack_inputs_per_task:
+                            seen_per_task[ti].add(canon_key)
                             task_attack_inputs[ti].append(inp)
                             task_attack_asserts[ti].append(asrt)
 
