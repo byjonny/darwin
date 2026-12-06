@@ -10,7 +10,7 @@ const taskName = (t) => (t.code.match(/^\s*(?:async\s+)?def\s+(\w+)/m) || [null,
 function el(tag, className = '', text = '') { const node = document.createElement(tag); node.className = className; node.textContent = text; return node; }
 function note(text) { return el('p', 'detail-note', text); }
 function codeBlock(label, code) {
-  const wrap = el('div'); wrap.append(el('div', 'code-label', label));
+  const wrap = el('div', 'code-section'); wrap.append(el('div', 'code-label', label));
   const pre = el('pre', 'code-block'); pre.tabIndex = 0; pre.append(el('code', '', code)); wrap.append(pre); return wrap;
 }
 function rawDetails(label, value) {
@@ -57,6 +57,17 @@ function chooseTask(t, inspect = true) {
   state.stepIndex = run().metrics.findIndex((m) => m.step === t.step);
   if (inspect && (state.stage > 2 || state.stage < 0)) state.stage = 0;
   render();
+}
+function openArchivedRecord(id, scroll = true) {
+  const archivedRun = state.data.runs.find((r) => r.tasks.some((t) => t.id === id));
+  if (!archivedRun) return;
+  if (state.runId !== archivedRun.id) chooseRun(archivedRun.id);
+  $('task-search').value = ''; $('task-scope').value = 'run'; state.stage = 0;
+  chooseTask(archivedRun.tasks.find((t) => t.id === id));
+  if (scroll) {
+    $('explorer').scrollIntoView({ behavior: globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth', block: 'start' });
+    $('inspector').tabIndex = -1; $('inspector').focus({ preventScroll: true });
+  }
 }
 function visibleTasks() {
   const query = $('task-search').value.trim().toLowerCase();
@@ -233,6 +244,9 @@ async function init() {
     $('archive-total').textContent = `${state.data.runs.length} selected runs · ${state.data.runs.reduce((n, r) => n + r.metrics.length, 0)} steps · ${state.data.runs.reduce((n, r) => n + r.tasks.length, 0)} model-written tasks`;
     renderOutcomes();
     chooseRun(state.data.runs[0].id);
+    PalindromeStory.render(state.data, openArchivedRecord);
+    const requestedRecord = globalThis.location?.hash.match(/^#record=(.+)$/)?.[1];
+    if (requestedRecord) openArchivedRecord(decodeURIComponent(requestedRecord));
   } catch (error) { $('load-error').hidden = false; console.error(error); }
 }
 init();

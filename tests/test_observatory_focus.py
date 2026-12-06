@@ -47,7 +47,7 @@ let tick;
         fetch: async url => ({ok: true, json: async () => JSON.parse(readFileSync('web/' + url))}),
         console,
     };
-    await runInNewContext(readFileSync('web/evidence.js', 'utf8') + '\n' + readFileSync('web/flow.js', 'utf8'), sandbox);
+    await runInNewContext(readFileSync('web/evidence.js', 'utf8') + '\n' + readFileSync('web/story.js', 'utf8') + '\n' + readFileSync('web/flow.js', 'utf8'), sandbox);
     const bars = element('step-bars');
     const firstBar = bars.children[0];
     const nextBar = bars.children[1];
@@ -96,6 +96,9 @@ let tick;
     element('play').handlers.click();
     assert.equal(element('step-label').textContent, '01 / 20');
     assert.ok(element('inspector-role').textContent.includes('MUTATE'));
+    sandbox.openArchivedRecord('sps_c3base_r1:70', false);
+    assert.equal(element('step-label').textContent, '07 / 20');
+    assert.ok(element('source-line').textContent.includes('task_buffer.jsonl:70'));
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """],
         cwd=Path(__file__).resolve().parents[1],

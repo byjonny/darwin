@@ -37,6 +37,15 @@ steps, and inspect the model's exact task descriptions, reference code, inputs,
 solver pass aggregates, training metrics, and checkpoint handoff. The archive
 contains 261 saved learnable tasks and 40 step records, not synthetic demo data.
 
+The featured **One function, three generations** story links directly to three
+Coder-3B reference records (steps 7, 15 and 18). Toggle a plain word and a
+punctuation case to compare their outputs, checked offline against the original
+and comment-shortened code. The Predator attack is explicitly illustrative:
+these are hand-picked tasks, not tracked descendants or evidence of causation;
+correct palindrome references also exist at steps 1 and 3. Record links are
+shareable and open the exact task in the full browser below. The loop judges
+attacks against its reference; an attack alone cannot repair a wrong reference.
+
 The original runs did not persist rejected proposals or individual solver
 programs. These gaps are shown explicitly. No Predator ran in the selected SPS
 runs; that branch exposes only its implementation, never a fabricated trace.
