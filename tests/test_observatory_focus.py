@@ -65,6 +65,10 @@ const document = {
     assert.equal(element('run-select').value, secondCard.dataset.run);
     assert.notEqual(bars.children[0], firstBar);
     assert.equal(bars.children.at(-1).attributes['aria-pressed'], 'true');
+    assert.ok(element('inspector-role').textContent.includes('EVOLVE'));
+    element('task-scope').value = 'run';
+    element('task-scope').handlers.change();
+    assert.ok(element('inspector-role').textContent.includes('EVOLVE'));
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """],
         cwd=Path(__file__).resolve().parents[1],

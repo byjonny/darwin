@@ -51,11 +51,11 @@ function chooseRun(id, end = false) {
   $('step-slider').max = run().metrics.length; render();
 }
 function chooseStep(index) { state.stepIndex = Math.max(0, Math.min(run().metrics.length - 1, index)); state.taskId = null; render(); }
-function chooseTask(t) {
+function chooseTask(t, inspect = true) {
   if (!t) return;
   stop(); state.taskId = t.id;
   state.stepIndex = run().metrics.findIndex((m) => m.step === t.step);
-  if (state.stage > 2 || state.stage < 0) state.stage = 0;
+  if (inspect && (state.stage > 2 || state.stage < 0)) state.stage = 0;
   render();
 }
 function visibleTasks() {
@@ -188,7 +188,7 @@ $('next-step').addEventListener('click', () => { stop(); chooseStep(state.stepIn
   if (!state.data) return;
   const available = visibleTasks();
   const selected = available.find((t) => t.id === state.taskId) || available.find((t) => t.step === metric().step) || available[0];
-  if (selected) chooseTask(selected);
+  if (selected) chooseTask(selected, false);
   else { stop(); state.taskId = null; render(); }
 }));
 [['prev-task', -1], ['next-task', 1]].forEach(([id, direction]) => $(id).addEventListener('click', () => {
