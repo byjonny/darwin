@@ -51,27 +51,41 @@ function chooseRun(id, end = false) {
   $('step-slider').max = run().metrics.length; render();
 }
 function chooseStep(index) { state.stepIndex = Math.max(0, Math.min(run().metrics.length - 1, index)); state.taskId = null; render(); }
+function chooseTask(t) {
+  if (!t) return;
+  stop(); state.taskId = t.id;
+  state.stepIndex = run().metrics.findIndex((m) => m.step === t.step);
+  if (state.stage > 2 || state.stage < 0) state.stage = 0;
+  render();
+}
+function visibleTasks() {
+  const query = $('task-search').value.trim().toLowerCase();
+  return run().tasks.filter((t) => ($('task-scope').value === 'run' || t.step === metric().step) && (!query || `${t.description} ${t.code} ${t.inputs.join(' ')}`.toLowerCase().includes(query)));
+}
 function renderTasks() {
   const query = $('task-search').value.trim().toLowerCase();
-  const available = run().tasks.filter((t) => ($('task-scope').value === 'run' || t.step === metric().step) && (!query || `${t.description} ${t.code} ${t.inputs.join(' ')}`.toLowerCase().includes(query)));
+  const available = visibleTasks();
   const currentStepTasks = available.filter((t) => t.step === metric().step);
   if (!currentStepTasks.some((t) => t.id === state.taskId)) state.taskId = (currentStepTasks.find((t) => t.solve_rate === .5) || currentStepTasks[0])?.id ?? null;
   $('task-count').textContent = `${available.length} / ${run().tasks.length} saved`;
+  const focusedTaskId = document.activeElement?.dataset?.taskId;
   const list = $('task-list'); list.replaceChildren();
   available.forEach((t) => {
     const button = el('button', `task-item${t.id === state.taskId ? ' selected' : ''}`); button.type = 'button'; button.setAttribute('aria-pressed', String(t.id === state.taskId));
+    button.dataset.taskId = t.id;
     button.append(el('strong', '', taskName(t)), el('span', '', `STEP ${String(t.step).padStart(2, '0')} · ${count(t.inputs.length, 'input').toUpperCase()} · ${Math.round(t.solve_rate * run().config.solves_per_task)}/${run().config.solves_per_task} PASS`));
-    button.addEventListener('click', () => {
-      stop(); state.taskId = t.id;
-      if (t.step !== metric().step) state.stepIndex = run().metrics.findIndex((m) => m.step === t.step);
-      if (state.stage > 2 || state.stage < 0) state.stage = 0;
-      render();
-    }); list.append(button);
+    button.addEventListener('click', () => chooseTask(t)); list.append(button);
+    if (t.id === focusedTaskId) button.focus({ preventScroll: true });
   });
   if (!available.length) list.append(el('p', 'empty', query ? 'No saved tasks match this search.' : 'No new learnable task was saved at this step. Try another step or choose Whole run.'));
 }
 function renderStage() {
   const r = run(), m = metric(), t = task(), out = state.outcomes.runs[r.id];
+  const taskIndex = r.tasks.findIndex((entry) => entry.id === state.taskId);
+  $('task-navigation').hidden = state.stage < 0 || state.stage > 2 || taskIndex < 0;
+  $('task-position').textContent = `SAVED TASK ${taskIndex + 1} / ${r.tasks.length}`;
+  $('prev-task').disabled = taskIndex <= 0;
+  $('next-task').disabled = taskIndex < 0 || taskIndex === r.tasks.length - 1;
   document.querySelectorAll('[data-stage]').forEach((button) => { const selected = Number(button.dataset.stage) === state.stage; button.classList.toggle('active', selected); button.setAttribute('aria-pressed', String(selected)); });
   $('predator').classList.toggle('selected', state.stage === -1);
   $('predator').setAttribute('aria-pressed', String(state.stage === -1));
@@ -170,7 +184,19 @@ $('run-select').addEventListener('change', (e) => chooseRun(e.target.value));
 $('step-slider').addEventListener('input', (e) => { stop(); chooseStep(Number(e.target.value) - 1); });
 $('prev-step').addEventListener('click', () => { stop(); chooseStep(state.stepIndex - 1); });
 $('next-step').addEventListener('click', () => { stop(); chooseStep(state.stepIndex + 1); });
-['task-search', 'task-scope'].forEach((id) => $(id).addEventListener(id === 'task-search' ? 'input' : 'change', () => { if (!state.data) return; stop(); renderTasks(); renderStage(); }));
+['task-search', 'task-scope'].forEach((id) => $(id).addEventListener(id === 'task-search' ? 'input' : 'change', () => {
+  if (!state.data) return;
+  const available = visibleTasks();
+  const selected = available.find((t) => t.id === state.taskId) || available.find((t) => t.step === metric().step) || available[0];
+  if (selected) chooseTask(selected);
+  else { stop(); state.taskId = null; render(); }
+}));
+[['prev-task', -1], ['next-task', 1]].forEach(([id, direction]) => $(id).addEventListener('click', () => {
+  const index = run().tasks.findIndex((t) => t.id === state.taskId);
+  if (index < 0 || !run().tasks[index + direction]) return;
+  $('task-search').value = ''; $('task-scope').value = 'run';
+  chooseTask(run().tasks[index + direction]);
+}));
 $('play').addEventListener('click', () => {
   if (state.timer) { stop(); return; }
   if (state.stage < 0 || state.stage === 4) {

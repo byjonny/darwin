@@ -42,4 +42,7 @@
 
 .stage-role{font:9px var(--mono);color:#a3bd90;margin-top:4px}
 .task-item:focus-visible{outline-offset:-2px}
+.task-navigation{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 16px;border-bottom:1px solid var(--line);background:#0d150a}
+.task-navigation>span{font:10px var(--mono);color:#a3bd90}
+.task-navigation .icon-button{min-width:40px;min-height:40px;font-size:16px}
 @media(max-width:680px){.code-block,.raw-details .code-block,.description,.detail-note,.task-item strong{font-size:11px}.stage-description{font-size:11px;overflow-wrap:anywhere}}
