@@ -174,6 +174,8 @@ def make_asserts(fn_name: str, inputs: List[str], outputs: List[str]) -> List[st
     asserts: List[str] = []
     for inp, out in zip(inputs, outputs):
         args = ast.literal_eval(inp)
+        # Reject overflowed float literals (e.g. 1e309 -> inf) whose repr is not a Python literal
+        ast.literal_eval(repr(args))
         if isinstance(args, tuple):
             call_args = ", ".join(repr(a) for a in args)
         else:
@@ -241,7 +243,7 @@ def verify_script(code: str, test_imports: List[str], test_list: List[str], time
         + code
         + "\n\n"
         + "\n".join(test_list)
-        + f"\nprint({sentinel!r})\n"
+        + f"\nprint('\\n' + {sentinel!r})\n"
     )
     try:
         with tempfile.TemporaryDirectory(prefix="darwin_eval_") as td:
