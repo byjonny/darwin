@@ -5,6 +5,7 @@ const metric = () => run().metrics[state.stepIndex];
 const task = () => run().tasks.find((t) => t.id === state.taskId);
 const runLabel = (r) => state.outcomes.runs[r.id]?.label || r.model.replace('Qwen/', '');
 const percent = (n) => `${(n * 100).toFixed(1)}%`;
+const count = (n, singular) => `${n} ${singular}${n === 1 ? '' : 's'}`;
 const taskName = (t) => (t.code.match(/^\s*(?:async\s+)?def\s+(\w+)/m) || [null, t.description.slice(0, 65)])[1];
 function el(tag, className = '', text = '') { const node = document.createElement(tag); node.className = className; node.textContent = text; return node; }
 function note(text) { return el('p', 'detail-note', text); }
@@ -32,9 +33,21 @@ function revealStage() {
   viewport.scrollTo({ left: viewport.scrollLeft + card.left - frame.left - (viewport.clientWidth - card.width) / 2, behavior: reducedMotion ? 'auto' : 'smooth' });
 }
 function setStage(stage) { state.stage = stage; renderStage(); revealStage(); }
+function firstTaskStepIndex(r) {
+  const firstTask = r.tasks[0];
+  if (!firstTask) return 0;
+  const idx = r.metrics.findIndex((m) => m.step === firstTask.step);
+  return idx >= 0 ? idx : 0;
+}
 function chooseRun(id, end = false) {
-  stop(); state.runId = id; state.stepIndex = end ? run().metrics.length - 1 : 0; state.taskId = null; state.stage = end ? 4 : 0;
+  const changed = state.runId !== id;
+  stop(); state.runId = id; state.stepIndex = end ? run().metrics.length - 1 : firstTaskStepIndex(run()); state.taskId = null; state.stage = end ? 4 : 0;
   $('run-select').value = id; $('task-search').value = ''; $('task-scope').value = 'step';
+  if (changed) renderStepBars();
+  [...$('lineage').children].forEach((card) => {
+    const selected = card.dataset.run === id;
+    card.classList.toggle('current', selected); card.setAttribute('aria-pressed', String(selected));
+  });
   $('step-slider').max = run().metrics.length; render();
 }
 function chooseStep(index) { state.stepIndex = Math.max(0, Math.min(run().metrics.length - 1, index)); state.taskId = null; render(); }
@@ -47,7 +60,7 @@ function renderTasks() {
   const list = $('task-list'); list.replaceChildren();
   available.forEach((t) => {
     const button = el('button', `task-item${t.id === state.taskId ? ' selected' : ''}`); button.type = 'button'; button.setAttribute('aria-pressed', String(t.id === state.taskId));
-    button.append(el('strong', '', taskName(t)), el('span', '', `STEP ${String(t.step).padStart(2, '0')} · ${t.inputs.length} INPUTS · ${Math.round(t.solve_rate * run().config.solves_per_task)}/${run().config.solves_per_task} PASS`));
+    button.append(el('strong', '', taskName(t)), el('span', '', `STEP ${String(t.step).padStart(2, '0')} · ${count(t.inputs.length, 'input').toUpperCase()} · ${Math.round(t.solve_rate * run().config.solves_per_task)}/${run().config.solves_per_task} PASS`));
     button.addEventListener('click', () => {
       stop(); state.taskId = t.id;
       if (t.step !== metric().step) state.stepIndex = run().metrics.findIndex((m) => m.step === t.step);
@@ -61,14 +74,15 @@ function renderStage() {
   const r = run(), m = metric(), t = task(), out = state.outcomes.runs[r.id];
   document.querySelectorAll('[data-stage]').forEach((button) => { const selected = Number(button.dataset.stage) === state.stage; button.classList.toggle('active', selected); button.setAttribute('aria-pressed', String(selected)); });
   $('predator').classList.toggle('selected', state.stage === -1);
+  $('predator').setAttribute('aria-pressed', String(state.stage === -1));
   const titles = [
-    ['01 / MUTATE · PROPOSER INSTANCE', 'A task the model wrote.'],
-    ['02 / SELECT · EXECUTION SANDBOX', 'The reference survived execution.'],
-    ['03 / SURVIVE · SOLVER INSTANCE', 'Which answers passed?'],
-    ['04 / INHERIT · SHARED POLICY', 'A recorded learning step.'],
-    ['05 / EVOLVE · CHECKPOINT HANDOFF', 'What the model carried forward.'],
+    ['01 / MUTATE · PROPOSER INSTANCE', 'A task the model wrote.', 'The proposer sees earlier tasks from the buffer and writes a new task, a reference solution, and test inputs.'],
+    ['02 / SELECT · EXECUTION SANDBOX', 'The reference survived execution.', 'A Python sandbox runs the reference solution on the proposed inputs to check the task, without calling the model.'],
+    ['03 / SURVIVE · SOLVER INSTANCE', 'Which answers passed?', 'The solver sees the task and one example test, never the reference code, and its answers are graded by running tests.'],
+    ['04 / INHERIT · SHARED POLICY', 'A recorded learning step.', 'GRPO uses rewards based on test results to update the same model used by the proposer and solver.'],
+    ['05 / EVOLVE · CHECKPOINT HANDOFF', 'What the model carried forward.', 'The updated adapter (the learned changes to the model) and saved tasks become the starting point for the next round.'],
   ];
-  const [role, title] = titles[state.stage] || ['PREDATOR / NO RECORDED INSTANCE', 'No fabricated attacker trace.'];
+  const [role, title, explanation] = titles[state.stage] || ['PREDATOR / NO RECORDED INSTANCE', 'No fabricated attacker trace.'];
   $('inspector-role').textContent = role; $('inspector-title').textContent = title;
   const content = $('inspector-content'); content.replaceChildren();
   $('download-record').disabled = false;
@@ -81,7 +95,7 @@ function renderStage() {
     if (!t) { content.append(el('p', 'empty', 'No saved task is selected. Browse another step, clear the search, or choose Whole run.')); }
     else {
       content.append(el('p', 'description', t.description));
-      const meta = el('div', 'record-meta'); [taskName(t), `step ${t.step}`, `${t.inputs.length} saved inputs`, `${Math.round(t.solve_rate * r.config.solves_per_task)}/${r.config.solves_per_task} solver samples passed`].forEach((text) => meta.append(el('span', '', text))); content.append(meta);
+      const meta = el('div', 'record-meta'); [taskName(t), `step ${t.step}`, count(t.inputs.length, 'saved input'), `${Math.round(t.solve_rate * r.config.solves_per_task)}/${r.config.solves_per_task} solver samples passed`].forEach((text) => meta.append(el('span', '', text))); content.append(meta);
       source = `${r.sources['task_buffer.jsonl'].path}:${t.source_line} · exact saved record`;
       if (state.stage === 0) {
         content.append(codeBlock('MODEL-WRITTEN REFERENCE SOLUTION / PYTHON', t.code), rawDetails('Proposer prompt template — from the original SPS implementation', state.data.templates.build_proposer_messages));
@@ -97,7 +111,7 @@ function renderStage() {
       }
     }
   } else if (state.stage === 3) {
-    content.append(note('The shared policy learned from execution-graded proposer and solver samples with GRPO. Passing and failing answers can both contribute through normalized rewards.'), grid([['Training sequences', m.n_updates], ['GRPO loss', m.loss], ['KL', m.kl], ['Learnable evaluations', m.learnable_tasks], ['Task buffer', m.buffer_size], ['Step duration', `${m.elapsed_s}s`]]), note('“Training sequences” is the saved n_updates field: the number of cached training samples, not a count of optimizer steps. Learnable evaluations can include replayed tasks.'), rawDetails('Original per-step training metrics', m), rawDetails('Saved training configuration', r.config));
+    content.append(grid([['Training sequences', m.n_updates], ['GRPO loss', m.loss], ['KL', m.kl], ['Learnable evaluations', m.learnable_tasks], ['Task buffer', m.buffer_size], ['Step duration', `${m.elapsed_s}s`]]), note('“Training sequences” is the saved n_updates field: the number of cached training samples, not a count of optimizer steps. Passing and failing answers can both contribute. Learnable evaluations can include replayed tasks.'), rawDetails('Original per-step training metrics', m), rawDetails('Saved training configuration', r.config));
   } else {
     const checkpoint = RunEvidence.checkpoint(r, out);
     content.append(note(`SELECTED SNAPSHOT · STEP ${checkpoint.step}. This is the end of the included archive, not the current timeline step ${m.step}. The policy carried a buffer of ${checkpoint.metric.buffer_size}: ${r.initial_buffer_size} initial examples plus ${checkpoint.saved_task_count} newly saved learnable tasks. No later generation is included.`));
@@ -115,7 +129,7 @@ function renderOutcomes() {
   $('lineage').replaceChildren();
   state.data.runs.forEach((r) => {
     const out = state.outcomes.runs[r.id];
-    const card = el('button', `generation${r.id === state.runId ? ' current' : ''}`); card.type = 'button'; card.setAttribute('aria-pressed', String(r.id === state.runId));
+    const card = el('button', 'generation'); card.type = 'button'; card.dataset.run = r.id;
     card.append(el('small', '', `BASE → STEP ${r.selected_step} / SEED ${r.seed}`), el('strong', '', runLabel(r)));
     if (out?.step === r.selected_step) card.append(el('span', '', `HumanEval ${out.humaneval[0].toFixed(1)} → ${out.humaneval[1].toFixed(1)}% · ${out.humaneval_mode}`), el('span', '', `MBPP ${out.mbpp[0].toFixed(1)} → ${out.mbpp[1].toFixed(1)}% · ${out.mbpp_mode}`));
     else card.append(el('span', '', 'Held-out evaluation unavailable for this snapshot. Recorded tasks and metrics are still browsable.'));
@@ -123,26 +137,32 @@ function renderOutcomes() {
     card.addEventListener('click', () => chooseRun(r.id, true)); $('lineage').append(card);
   });
 }
-function render() {
-  const r = run(), m = metric();
-  $('model-label').textContent = r.model.replace('Qwen/', '');
-  $('run-provenance').textContent = `seed ${r.seed} · original SPS records · through checkpoint ${r.selected_step}`;
-  $('step-slider').value = state.stepIndex + 1; $('step-label').textContent = `${String(m.step).padStart(2, '0')} / ${r.metrics.length}`;
-  $('stat-mutate').textContent = `${m.proposals} proposals`;
-  $('stat-select').textContent = `${Math.round(m.valid_task_rate * m.proposals)} task evaluations`;
-  $('stat-survive').textContent = `${percent(m.solver_pass_rate)} solver pass`;
-  $('stat-inherit').textContent = `${m.n_updates} training sequences`;
-  $('stat-evolve').textContent = `${m.buffer_size} tasks in buffer`;
-  $('step-evidence').textContent = `STEP ${m.step} · ${m.proposals} new proposals · verified-task evaluations may include replay · ${m.learnable_tasks} learnable evaluations · ${r.tasks.filter((t) => t.step === m.step).length} newly saved tasks · ${m.elapsed_s}s`;
-  $('step-bars').replaceChildren(...r.metrics.map((entry, index) => {
-    const bar = el('button', index === state.stepIndex ? 'current' : ''); bar.type = 'button';
-    bar.setAttribute('aria-label', `Step ${entry.step}: ${percent(entry.solver_pass_rate)} solver pass rate`); bar.setAttribute('aria-pressed', String(index === state.stepIndex));
+function renderStepBars() {
+  $('step-bars').replaceChildren(...run().metrics.map((entry, index) => {
+    const bar = el('button'); bar.type = 'button';
+    bar.setAttribute('aria-label', `Step ${entry.step}: ${percent(entry.solver_pass_rate)} solver pass rate`);
     const fill = el('span'); fill.style.height = `${entry.solver_pass_rate * 100}%`; bar.append(fill);
     bar.title = `Step ${entry.step} · ${percent(entry.solver_pass_rate)} solver pass`;
     bar.addEventListener('click', () => { stop(); chooseStep(index); }); return bar;
   }));
+}
+function render() {
+  const r = run(), m = metric();
+  $('model-label').textContent = r.model.replace('Qwen/', '');
+  $('run-provenance').textContent = `seed ${r.seed} · Self-Play Solver (SPS) records · through checkpoint ${r.selected_step}`;
+  $('step-slider').value = state.stepIndex + 1; $('step-label').textContent = `${String(m.step).padStart(2, '0')} / ${r.metrics.length}`;
+  $('stat-mutate').textContent = count(m.proposals, 'proposal');
+  $('stat-select').textContent = count(Math.round(m.valid_task_rate * m.proposals), 'task evaluation');
+  $('stat-survive').textContent = `${percent(m.solver_pass_rate)} solver pass`;
+  $('stat-inherit').textContent = count(m.n_updates, 'training sequence');
+  $('stat-evolve').textContent = `${count(m.buffer_size, 'task')} in buffer`;
+  $('step-evidence').textContent = `STEP ${m.step} · ${count(m.proposals, 'new proposal')} · verified-task evaluations may include replay · ${count(m.learnable_tasks, 'learnable evaluation')} · ${count(r.tasks.filter((t) => t.step === m.step).length, 'newly saved task')} · ${m.elapsed_s}s`;
+  [...$('step-bars').children].forEach((bar, index) => {
+    const selected = index === state.stepIndex;
+    bar.classList.toggle('current', selected); bar.setAttribute('aria-pressed', String(selected));
+  });
   $('prev-step').disabled = state.stepIndex === 0; $('next-step').disabled = state.stepIndex === r.metrics.length - 1;
-  renderTasks(); renderStage(); renderOutcomes(); revealStage();
+  renderTasks(); renderStage(); revealStage();
 }
 document.querySelectorAll('[data-stage]').forEach((b) => b.addEventListener('click', () => { if (!state.data) return; stop(); setStage(Number(b.dataset.stage)); }));
 $('predator').addEventListener('click', () => { if (!state.data) return; stop(); setStage(-1); });
@@ -184,6 +204,7 @@ async function init() {
     $('run-select').replaceChildren(...state.data.runs.map((r) => new Option(`${runLabel(r)} · selected step ${r.selected_step}`, r.id)));
     ['run-select', 'step-slider', 'play'].forEach((id) => { $(id).disabled = false; });
     $('archive-total').textContent = `${state.data.runs.length} selected runs · ${state.data.runs.reduce((n, r) => n + r.metrics.length, 0)} steps · ${state.data.runs.reduce((n, r) => n + r.tasks.length, 0)} model-written tasks`;
+    renderOutcomes();
     chooseRun(state.data.runs[0].id);
   } catch (error) { $('load-error').hidden = false; console.error(error); }
 }
