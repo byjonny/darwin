@@ -76,8 +76,10 @@ The site has no frontend dependencies or build step. It never executes the
 displayed code or launches models. Fonts load from Google Fonts with system
 fallbacks. No service worker is registered.
 
-For a public URL without sign-in, deploy the static site to **Vercel** from the
-repository root. Import the repository with the **Other** framework preset, or
+The public Observatory is hosted at
+[darwin-observatory.vercel.app](https://darwin-observatory.vercel.app/), without
+sign-in. Deploy the static site to **Vercel** from the repository root. Import
+the repository with the **Other** framework preset, or
 use the Vercel CLI after signing in:
 
 ```bash

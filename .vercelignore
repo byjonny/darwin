@@ -1,5 +1,5 @@
 # Only the static Observatory and its hosting configuration are deployed.
 *
-!web/
+!web
 !web/**
 !vercel.json
