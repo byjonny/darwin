@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0e11">
+  <meta name="description" content="An interactive observatory for the Darwin Loop. Explore how one policy writes, checks, attacks, practices, and learns.">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest" crossorigin="use-credentials">
+  <title>Darwin — Evolution observatory</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="./" aria-label="Darwin home"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M11 4c0 13 14 15 14 28M25 4c0 13-14 15-14 28M12 8h12M14 14h8M14 22h8M12 28h12"/></svg><span>darwin<span class="brand-dot">.</span></span></a>
+    <div class="workspace-label">THE EVOLUTION LAB</div>
+    <nav aria-label="Main navigation">
+      <button class="nav-item active" data-view="loop"><span class="nav-icon">◎</span> Loop overview <span class="nav-arrow">↗</span></button>
+      <button class="nav-item" data-view="instances"><span class="nav-icon">⌘</span> Model instances</button>
+      <button class="nav-item" data-view="buffer"><span class="nav-icon">▤</span> Task buffer <span class="tiny-count" id="buffer-count">—</span></button>
+    </nav>
+    <div class="sidebar-run"><div class="workspace-label">EXPERIMENT</div><div class="run-name"><i class="status-dot"></i> Darwin / CPU replay</div><div class="run-meta">3 generations · 3 steps each</div><div class="side-line"></div><span class="side-caption">POLICY ARCHITECTURE</span><p>One model.<br>Three perspectives.</p><div class="role-dots"><i></i><i></i><i></i><span>Proposer · Attacker · Solver</span></div></div>
+    <div class="sidebar-bottom"><span class="cpu-icon">⌁</span><div>Zero GPU usage<small>Scripted policy · real execution</small></div></div>
+  </aside>
+  <main>
+    <header class="topbar"><div class="breadcrumb">Workspace <span>/</span> <strong>Evolution observatory</strong></div><a href="https://github.com/byjonny/darwin" target="_blank" rel="noreferrer">View source <span>↗</span></a></header>
+    <div class="content">
+      <section class="heading"><div><div class="eyebrow"><span></span> RECURSIVE SELF-IMPROVEMENT</div><h1>Intelligence, in motion<span>.</span></h1><p>One policy. Three roles. An ever-evolving curriculum.</p></div><div class="heading-detail"><span class="recorded-dot"></span> RECORDED CPU RUN<small>Execution-verified. Not GPU training.</small></div></section>
+      <section class="toolbar" aria-label="Replay controls"><div class="segmented"><button id="attack-on" aria-pressed="true" class="selected">With attack</button><button id="attack-off" aria-pressed="false">Without attack</button></div><div class="toolbar-right"><label class="select-label" for="generation">Generation</label><select id="generation" aria-label="Generation"></select><button class="icon-button" id="reset" aria-label="Reset replay">↺</button><button class="primary-button" id="play"><span>▶</span> Play loop</button></div></section>
+      <div id="load-error" role="alert" hidden></div>
+      <section class="stats" aria-label="Selected step metrics"><article><div class="stat-label">VALID TASKS <span>↗</span></div><div class="stat-value" id="stat-tasks">—</div><div class="stat-description" id="stat-tasks-note">Reference verified</div></article><article><div class="stat-label">ATTACK INPUTS <span class="purple">⌁</span></div><div class="stat-value" id="stat-attacks">—</div><div class="stat-description">Verified adversarial edge cases</div></article><article><div class="stat-label">SOLVER PASS RATE <span>◔</span></div><div class="stat-value" id="stat-rate">—</div><div class="stat-description" id="stat-rate-note">Original + hidden tests</div></article><article><div class="stat-label">TASK BUFFER <span>▤</span></div><div class="stat-value" id="stat-buffer">—</div><div class="stat-description">Seed + inherited + new tasks</div></article></section>
+      <section id="view-loop" class="view-panel">
+        <div class="loop-grid">
+          <article class="panel loop-panel"><div class="panel-heading"><div><h2>The Darwin Loop</h2><span class="panel-subtitle">Different instances. Shared policy.</span></div><span class="micro-label" id="step-caption">STEP 01 / 03</span></div>
+            <div class="loop-canvas" id="loop-canvas">
+              <svg class="connections" viewBox="0 0 800 410" aria-hidden="true"><defs><marker id="arrow" viewBox="0 0 8 8" refX="6" refY="4" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0l8 4-8 4"/></marker></defs><circle class="orbit" cx="400" cy="205" r="134"/><path class="route" d="M203 84H350 Q400 84 400 113V148"/><path class="route" d="M450 182L588 98"/><path class="route purple-route" d="M617 125V285"/><path class="route" d="M580 328H461"/><path class="route" d="M350 328H201"/><path class="route" d="M142 284V126"/><path class="spoke" d="M199 104L351 182M580 309L450 229M200 309L350 229"/><circle class="traveler" r="4"><animateMotion dur="9s" repeatCount="indefinite" path="M203 84H350 Q400 84 400 113V148"/></circle><circle class="traveler purple-traveler" r="4"><animateMotion dur="6s" repeatCount="indefinite" path="M617 125V285"/></circle></svg>
+              <div class="policy-core"><div class="core-orbit"></div><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 3c0 11 12 15 12 26M22 3c0 11-12 15-12 26M11 7h10M13 13h6M13 20h6M11 25h10"/></svg><strong>Shared policy</strong><span>θ · one LoRA adapter</span><small id="core-generation">GENERATION 01</small></div>
+              <button class="stage-node stage-write active" data-stage="0"><span class="node-top"><span class="node-icon">✳</span><span class="stage-number">01</span></span><strong>Write</strong><span class="node-role">Proposer instance</span><span class="node-footer">Invent the challenge <span>↗</span></span></button>
+              <button class="stage-node stage-check" data-stage="1"><span class="node-top"><span class="node-icon">◇</span><span class="stage-number">02</span></span><strong>Check</strong><span class="node-role">Execution sandbox</span><span class="node-footer">Verify the reference <span>↗</span></span></button>
+              <button class="stage-node stage-attack" data-stage="2"><span class="node-top"><span class="node-icon">ϟ</span><span class="stage-number">03</span></span><strong>Attack</strong><span class="node-role">Attacker instance</span><span class="node-footer">Find the blind spots <span>↗</span></span></button>
+              <button class="stage-node stage-practice" data-stage="3"><span class="node-top"><span class="node-icon">⌘</span><span class="stage-number">04</span></span><strong>Practice</strong><span class="node-role">Solver instance</span><span class="node-footer">Solve. Execute. Score. <span>↗</span></span></button>
+              <button class="stage-node stage-learn" data-stage="4"><span class="node-top"><span class="node-icon">⤴</span><span class="stage-number">05</span></span><strong>Learn</strong><span class="node-role">Joint GRPO update</span><span class="node-footer">Improve the policy <span>↗</span></span></button>
+              <button class="stage-node stage-again" data-stage="5"><span class="node-top"><span class="node-icon">↻</span><span class="stage-number">06</span></span><strong>Again</strong><span class="node-role">Next generation</span><span class="node-footer">Carry the learning forward <span>↗</span></span></button>
+            </div>
+            <div class="canvas-footer"><span><i class="legend-dot"></i> Policy instance <i class="legend-dot purple-dot"></i> Adversarial instance</span><span>Click any stage to explore <span>↗</span></span></div>
+          </article>
+          <article class="panel inspector"><div class="panel-heading"><h2>Inside the loop</h2><span class="micro-label" id="inspector-index">01 — 06</span></div><div class="inspector-body"><div class="inspector-eyebrow" id="detail-role">PROPOSER INSTANCE</div><h3 id="detail-title">Write a better challenge.</h3><p id="detail-description"></p><div class="detail-facts" id="detail-facts"></div><div class="code-heading"><span id="code-label">GENERATED REFERENCE</span><span>PYTHON</span></div><pre><code id="detail-code"></code></pre><div class="insight" id="detail-insight"></div></div><div class="inspector-bottom"><span>REAL SANDBOX OUTPUT</span><span class="status-dot"></span></div></article>
+        </div>
+        <div class="lower-grid"><article class="panel chart-panel"><div class="panel-heading"><div><h2>Learning signal</h2><span class="panel-subtitle">Original tests don’t tell the whole story.</span></div><span class="micro-label">SELECTED STEP</span></div><div class="comparison"><div class="bar-label"><span>Original tests</span><strong id="original-label">100%</strong></div><div class="bar-track"><div class="bar-fill" id="original-bar"></div></div><div class="bar-label"><span>Original + attack tests</span><strong id="attack-label">50%</strong></div><div class="bar-track"><div class="bar-fill purple-fill" id="attack-bar"></div></div></div><div class="chart-note" id="chart-note"></div></article><article class="panel lineage-panel"><div class="panel-heading"><div><h2>Generation lineage</h2><span class="panel-subtitle">A checkpoint becomes a starting point.</span></div><span class="micro-label">RSI CHAIN</span></div><div class="lineage" id="lineage"></div><div class="lineage-note">Adapter + learnable task buffer are carried forward.</div></article></div>
+      </section>
+      <section id="view-instances" class="view-panel" hidden><div class="section-title"><h2>Three roles. One policy.</h2><p>These are separate contexts of the same model, not independently trained models.</p></div><div id="instance-cards" class="instance-grid"></div><article class="panel prompt-panel"><div class="panel-heading"><h2>Actual policy context</h2><span id="prompt-role" class="micro-label">PROPOSER</span></div><pre id="prompt-text"></pre></article></section>
+      <section id="view-buffer" class="view-panel" hidden><div class="section-title"><h2>The evolving curriculum</h2><p>New learnable tasks written by this generation. Inherited and seed tasks are included in the buffer metric above.</p></div><div class="buffer-layout"><article class="panel"><div class="panel-heading"><h2>Persisted tasks</h2><span class="micro-label" id="task-count"></span></div><div id="task-list"></div></article><article class="panel task-detail"><div class="panel-heading"><h2>Task inspection</h2><span class="micro-label">EXECUTION VERIFIED</span></div><div id="task-detail"></div></article></div></section>
+      <section class="replay-strip"><div><span class="replay-dot"></span><strong>Replay timeline</strong><span id="timeline-label">Generation 01 · Step 01 · Write</span></div><input id="timeline" type="range" min="0" max="17" value="0" aria-label="Replay timeline"><div class="replay-ends"><span>STEP 01</span><span>STEP 02</span><span>STEP 03</span></div></section>
+      <footer><span>Darwin Loop <span class="footer-separator">/</span> Zero labels. Zero benchmarks. Just execution.</span><span>CPU replay · no weights trained <a href="https://app.devin.ai/sessions/3b055f538807492593aab02257d80151" target="_blank" rel="noreferrer">Request changes ↗</a></span></footer>
+    </div>
+  </main>
+  <script src="app.js" defer></script>
+</body>
+</html>

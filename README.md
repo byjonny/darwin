@@ -24,6 +24,35 @@ One shared LoRA policy plays three roles, verified purely by isolated Python exe
 
 ## Quickstart
 
+### Interactive observatory (zero GPU)
+
+```bash
+python -m http.server 8080 --bind 0.0.0.0 --directory web
+```
+
+Open the server in a browser to explore the loop, inspect each model-role context,
+scrub the replay, compare attack vs. no-attack, and inspect persisted tasks across
+three generations. The site has no frontend dependencies or build step.
+
+The checked-in `web/demo.json` contains **real CPU sandbox results from the
+deterministic `DryRunBackend`**, not live model inference, trained weights, or
+evidence of improving benchmark performance. GRPO updates are mocked. The same
+exercise repeats by design. The UI never launches GPU jobs or executes visitor
+code. All assets are served locally, with no third-party requests.
+
+To regenerate the recorded data after changing the loop:
+
+```bash
+uv venv
+uv pip install --python .venv/bin/python -e ".[dev]"
+.venv/bin/python -m darwin.observatory
+```
+
+Serve the `web/` directory on any static host. When deployed as a Devin App,
+the stable URL is organization-visible behind Devin sign-in and remains
+available while its managing session is retained (visits wake a sleeping session;
+archiving it takes the app offline). No service worker is registered.
+
 ### Local zero-GPU smoke test & unit tests
 
 ```bash
