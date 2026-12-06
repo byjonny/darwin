@@ -53,6 +53,18 @@ the stable URL is organization-visible behind Devin sign-in and remains
 available while its managing session is retained (visits wake a sleeping session;
 archiving it takes the app offline). No service worker is registered.
 
+For a public URL without Devin sign-in, deploy the separate **CPU-only** Modal app:
+
+```bash
+uv pip install --python .venv/bin/python -e ".[dev,modal]"
+.venv/bin/modal deploy modal_observatory.py
+```
+
+`modal_observatory.py` serves only the static `web/` assets using Starlette.
+It scales to zero, allows at most one 0.25-CPU / 256-MiB container, and never
+imports `modal_app.py` or starts its GPU training functions. The public replay
+contains only the scripted demo, not private training data or credentials.
+
 ### Local zero-GPU smoke test & unit tests
 
 ```bash
