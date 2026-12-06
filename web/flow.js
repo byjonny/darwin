@@ -22,7 +22,16 @@ function grid(values) {
   return g;
 }
 function stop() { clearInterval(state.timer); state.timer = null; $('play').textContent = '▶ Replay flow'; document.body.classList.remove('replaying'); }
-function setStage(stage) { state.stage = stage; renderStage(); }
+function revealStage() {
+  const viewport = document.querySelector('.flow-scroll');
+  const active = document.querySelector(state.stage < 0 ? '#predator' : `[data-stage="${state.stage}"]`);
+  if (!viewport || !active || viewport.scrollWidth <= viewport.clientWidth) return;
+  const frame = viewport.getBoundingClientRect(), card = active.getBoundingClientRect();
+  if (card.left >= frame.left && card.right <= frame.right) return;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  viewport.scrollTo({ left: viewport.scrollLeft + card.left - frame.left - (viewport.clientWidth - card.width) / 2, behavior: reducedMotion ? 'auto' : 'smooth' });
+}
+function setStage(stage) { state.stage = stage; renderStage(); revealStage(); }
 function chooseRun(id, end = false) {
   stop(); state.runId = id; state.stepIndex = end ? run().metrics.length - 1 : 0; state.taskId = null; state.stage = end ? 4 : 0;
   $('run-select').value = id; $('task-search').value = ''; $('task-scope').value = 'step';
@@ -133,7 +142,7 @@ function render() {
     bar.addEventListener('click', () => { stop(); chooseStep(index); }); return bar;
   }));
   $('prev-step').disabled = state.stepIndex === 0; $('next-step').disabled = state.stepIndex === r.metrics.length - 1;
-  renderTasks(); renderStage(); renderOutcomes();
+  renderTasks(); renderStage(); renderOutcomes(); revealStage();
 }
 document.querySelectorAll('[data-stage]').forEach((b) => b.addEventListener('click', () => { if (!state.data) return; stop(); setStage(Number(b.dataset.stage)); }));
 $('predator').addEventListener('click', () => { if (!state.data) return; stop(); setStage(-1); });
@@ -147,7 +156,7 @@ $('play').addEventListener('click', () => {
   if (state.stage < 0 || state.stage === 4) {
     state.stage = 0;
     if (state.stepIndex === run().metrics.length - 1) chooseStep(0);
-    else renderStage();
+    else { renderStage(); revealStage(); }
   }
   $('play').textContent = 'Ⅱ Pause replay';
   document.body.classList.add('replaying');
