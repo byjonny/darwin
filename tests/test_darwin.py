@@ -18,7 +18,13 @@ from darwin.prompts import (
     parse_attack_inputs,
     parse_proposal,
 )
-from darwin.sandbox import execute_reference, grade_solution, make_asserts, verify_attack_inputs
+from darwin.sandbox import (
+    execute_reference,
+    grade_solution,
+    make_asserts,
+    verify_attack_inputs,
+    verify_script,
+)
 
 
 def test_parse_and_check_proposal():
@@ -172,10 +178,38 @@ def test_full_darwin_loop_with_attack_and_ablation(tmp_path: Path):
 
 def test_multi_generation_rsi_and_cli_dry_run(tmp_path: Path):
     out = tmp_path / "rsi"
-    rc = cli_main(["dry-run", "--generations", "2", "--steps", "1", "--output-dir", str(out)])
+    rc = cli_main(["dry-run", "--generations", "3", "--steps", "1", "--output-dir", str(out)])
     assert rc == 0
     summary = json.loads((out / "generations_summary.json").read_text())
-    assert len(summary) == 2
+    assert len(summary) == 3
     gen2_cfg = DarwinConfig.from_json(out / "gen_2" / "config.json")
     assert gen2_cfg.init_adapter == str(out / "gen_1" / "final")
     assert gen2_cfg.init_buffer == str(out / "gen_1" / "task_buffer.jsonl")
+
+    # Inherited tasks accumulate across generations instead of being dropped
+    g1_rows = [ln for ln in (out / "gen_1" / "task_buffer.jsonl").read_text().splitlines() if ln.strip()]
+    g2_rows = [ln for ln in (out / "gen_2" / "task_buffer.jsonl").read_text().splitlines() if ln.strip()]
+    g3_rows = [ln for ln in (out / "gen_3" / "task_buffer.jsonl").read_text().splitlines() if ln.strip()]
+    assert len(g2_rows) > len(g1_rows)
+    assert len(g3_rows) > len(g2_rows)
+
+
+def test_sandbox_edge_cases():
+    # Inline comments and multi-tuple args produce valid executable assertions
+    asserts = make_asserts("pair_sum", ["(1, 2), (3, 4)", "[1, 2]  # inline comment"], ["10", "3"])
+    assert asserts == [
+        "assert pair_sum((1, 2), (3, 4)) == 10",
+        "assert pair_sum([1, 2]) == 3",
+    ]
+
+    # verify_script rejects sys.exit(0) bypass
+    assert verify_script("import sys\nsys.exit(0)", [], ["assert False"]) is False
+    assert verify_script("def add(a, b): return a + b", [], ["assert add(1, 2) == 3"]) is True
+
+    # Attack timeout preserves orig_passed=True so attacker gets credit
+    hang_on_neg = "def f(x):\n    while x < 0:\n        pass\n    return x * 2"
+    g = grade_solution(hang_on_neg, ["assert f(2) == 4"], ["assert f(-1) == -2"], timeout_s=0.4)
+    assert g.orig_passed is True
+    assert g.attack_passed is False
+    assert g.all_passed is False
+
