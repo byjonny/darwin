@@ -2,6 +2,7 @@
   "source": "Owner-supplied final_report.md, including the Coder-3B follow-up",
   "runs": {
     "sps_c15base_r1": {
+      "step": 20,
       "label": "Coder-1.5B base",
       "humaneval": [40.9, 63.4],
       "humaneval_mode": "completion",
@@ -12,6 +13,7 @@
       "url": "https://modal.com/apps/jonas-walcher/main/ap-rGagkxUGY3BNP9KAkCNICX"
     },
     "sps_c3base_r1": {
+      "step": 20,
       "label": "Coder-3B base",
       "humaneval": [56.7, 76.8],
       "humaneval_mode": "chat",

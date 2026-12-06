@@ -89,9 +89,15 @@ function renderStage() {
   } else if (state.stage === 3) {
     content.append(note('The shared policy learned from execution-graded proposer and solver samples with GRPO. Passing and failing answers can both contribute through normalized rewards.'), grid([['Training sequences', m.n_updates], ['GRPO loss', m.loss], ['KL', m.kl], ['Learnable evaluations', m.learnable_tasks], ['Task buffer', m.buffer_size], ['Step duration', `${m.elapsed_s}s`]]), note('“Training sequences” is the saved n_updates field: the number of cached training samples, not a count of optimizer steps. Learnable evaluations can include replayed tasks.'), rawDetails('Original per-step training metrics', m), rawDetails('Saved training configuration', r.config));
   } else {
-    content.append(note(`At the selected step-${r.selected_step} checkpoint, the policy had a task buffer of ${r.metrics.at(-1).buffer_size}: ${r.initial_buffer_size} initial examples plus ${r.tasks.length} newly saved learnable tasks. The adapter and task buffer are the next-round handoff; no later generation is included in this view.`), codeBlock('SAVED ADAPTER / SELECTED CHECKPOINT', `${r.config.output_dir}/checkpoint-${r.selected_step}`), grid([['HumanEval base', `${out.humaneval[0].toFixed(1)}%`], ['HumanEval step 20', `${out.humaneval[1].toFixed(1)}%`], ['Evaluation mode', out.humaneval_mode]]), note(out.note));
-    const a = el('a', 'text-link', 'Open the recorded held-out evaluation ↗'); a.href = out.url; a.target = '_blank'; a.rel = 'noreferrer'; content.append(a);
-    source = `${r.sources['config.json'].path} · selected step 20 / held-out scores from the supplied final report, not the current slider step`;
+    const checkpoint = RunEvidence.checkpoint(r, out);
+    content.append(note(`SELECTED SNAPSHOT · STEP ${checkpoint.step}. This is the end of the included archive, not the current timeline step ${m.step}. The policy carried a buffer of ${checkpoint.metric.buffer_size}: ${r.initial_buffer_size} initial examples plus ${checkpoint.saved_task_count} newly saved learnable tasks. No later generation is included.`));
+    if (checkpoint.adapter_path) content.append(codeBlock('SAVED ADAPTER / SELECTED CHECKPOINT', checkpoint.adapter_path));
+    else content.append(note(`Step ${checkpoint.step} was not a checkpoint-save step. No adapter path is claimed for this snapshot.`));
+    if (checkpoint.evaluation) {
+      content.append(grid([['HumanEval base', `${out.humaneval[0].toFixed(1)}%`], [`HumanEval step ${out.step}`, `${out.humaneval[1].toFixed(1)}%`], ['Evaluation mode', out.humaneval_mode]]), note(out.note));
+      const a = el('a', 'text-link', 'Open the recorded held-out evaluation ↗'); a.href = out.url; a.target = '_blank'; a.rel = 'noreferrer'; content.append(a);
+    } else content.append(note('No matching held-out evaluation is included for this snapshot. Browse the real tasks and recorded training metrics instead.'));
+    source = `${r.sources['config.json'].path} · selected snapshot step ${checkpoint.step}; evaluations, when present, come from the supplied final report`;
   }
   $('source-line').textContent = source;
 }
