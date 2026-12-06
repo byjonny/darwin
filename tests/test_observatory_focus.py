@@ -47,6 +47,8 @@ const document = {
         console,
     });
     const bars = element('step-bars');
+    assert.equal(element('step-label').textContent, '03 / 20');
+    assert.ok(element('task-list').children.some(button => button.attributes['aria-pressed'] === 'true'));
     const firstBar = bars.children[0];
     const nextBar = bars.children[1];
     nextBar.handlers.click();
@@ -65,6 +67,11 @@ const document = {
     assert.equal(element('run-select').value, secondCard.dataset.run);
     assert.notEqual(bars.children[0], firstBar);
     assert.equal(bars.children.at(-1).attributes['aria-pressed'], 'true');
+    assert.equal(element('step-label').textContent, '20 / 20');
+    firstCard.handlers.click();
+    assert.equal(element('step-label').textContent, '20 / 20');
+    element('run-select').handlers.change({target: {value: firstCard.dataset.run}});
+    assert.equal(element('step-label').textContent, '03 / 20');
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """],
         cwd=Path(__file__).resolve().parents[1],

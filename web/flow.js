@@ -34,10 +34,7 @@ function revealStage() {
 }
 function setStage(stage) { state.stage = stage; renderStage(); revealStage(); }
 function firstTaskStepIndex(r) {
-  const firstTask = r.tasks[0];
-  if (!firstTask) return 0;
-  const idx = r.metrics.findIndex((m) => m.step === firstTask.step);
-  return idx >= 0 ? idx : 0;
+  return Math.max(0, r.metrics.findIndex((m) => r.tasks.some((t) => t.step === m.step)));
 }
 function chooseRun(id, end = false) {
   const changed = state.runId !== id;
@@ -99,6 +96,7 @@ function renderStage() {
   const [role, title, explanation] = titles[state.stage] || ['PREDATOR / NO RECORDED INSTANCE', 'No fabricated attacker trace.'];
   $('inspector-role').textContent = role; $('inspector-title').textContent = title;
   const content = $('inspector-content'); content.replaceChildren();
+  if (explanation) content.append(note(explanation));
   $('download-record').disabled = false;
   let source = `${r.sources['metrics.jsonl'].path} · step ${m.step}`;
   if (state.stage === -1) {
@@ -128,7 +126,8 @@ function renderStage() {
     content.append(grid([['Training sequences', m.n_updates], ['GRPO loss', m.loss], ['KL', m.kl], ['Learnable evaluations', m.learnable_tasks], ['Task buffer', m.buffer_size], ['Step duration', `${m.elapsed_s}s`]]), note('“Training sequences” is the saved n_updates field: the number of cached training samples, not a count of optimizer steps. Passing and failing answers can both contribute. Learnable evaluations can include replayed tasks.'), rawDetails('Original per-step training metrics', m), rawDetails('Saved training configuration', r.config));
   } else {
     const checkpoint = RunEvidence.checkpoint(r, out);
-    content.append(note(`SELECTED SNAPSHOT · STEP ${checkpoint.step}. This is the end of the included archive, not the current timeline step ${m.step}. The policy carried a buffer of ${checkpoint.metric.buffer_size}: ${r.initial_buffer_size} initial examples plus ${checkpoint.saved_task_count} newly saved learnable tasks. No later generation is included.`));
+    const timelineNote = checkpoint.step === m.step ? '' : ` The timeline is at step ${m.step}.`;
+    content.append(note(`SELECTED SNAPSHOT · STEP ${checkpoint.step}. This is the end of the included archive.${timelineNote} The policy carried a buffer of ${checkpoint.metric.buffer_size}: ${count(r.initial_buffer_size, 'initial example')} plus ${count(checkpoint.saved_task_count, 'newly saved learnable task')}. No later generation is included.`));
     if (checkpoint.adapter_path) content.append(codeBlock('SAVED ADAPTER / SELECTED CHECKPOINT', checkpoint.adapter_path));
     else content.append(note(`Step ${checkpoint.step} was not a checkpoint-save step. No adapter path is claimed for this snapshot.`));
     if (checkpoint.evaluation) {
@@ -147,7 +146,7 @@ function renderOutcomes() {
     card.append(el('small', '', `BASE → STEP ${r.selected_step} / SEED ${r.seed}`), el('strong', '', runLabel(r)));
     if (out?.step === r.selected_step) card.append(el('span', '', `HumanEval ${out.humaneval[0].toFixed(1)} → ${out.humaneval[1].toFixed(1)}% · ${out.humaneval_mode}`), el('span', '', `MBPP ${out.mbpp[0].toFixed(1)} → ${out.mbpp[1].toFixed(1)}% · ${out.mbpp_mode}`));
     else card.append(el('span', '', 'Held-out evaluation unavailable for this snapshot. Recorded tasks and metrics are still browsable.'));
-    card.append(el('span', 'generation-path', `${r.tasks.length} saved tasks · ${r.metrics.length} recorded steps · independently trained, not generations of one another`));
+    card.append(el('span', 'generation-path', `${count(r.tasks.length, 'saved task')} · ${count(r.metrics.length, 'recorded step')} · independently trained, not generations of one another`));
     card.addEventListener('click', () => chooseRun(r.id, true)); $('lineage').append(card);
   });
 }
