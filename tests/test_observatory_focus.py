@@ -186,6 +186,15 @@ let tick, cadence;
     tick(); tick();
     assert.equal(element('step-label').textContent, '03 / 20');
     assert.ok(element('instance-function').textContent.includes('lcs'));
+    element('training-play').handlers.click();
+    assert.ok(element('training-play').textContent.includes('Resume'));
+    element('play').handlers.click();
+    assert.equal(element('training-play').textContent, '▶ Replay training');
+    element('play').handlers.click();
+    assert.ok(element('play').textContent.includes('Resume'));
+    element('training-play').handlers.click();
+    assert.equal(element('play').textContent, '▶ Replay flow');
+    assert.equal(element('step-label').textContent, '01 / 20');
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """],
         cwd=Path(__file__).resolve().parents[1],

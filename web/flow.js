@@ -238,8 +238,9 @@ $('next-step').addEventListener('click', () => { stop(); chooseStep(state.stepIn
   chooseTask(run().tasks[index + direction]);
 }));
 $('play').addEventListener('click', () => {
-  if (state.timer) { if (state.playbackMode === 'flow') { stop(true); return; } stop(); }
-  const resumed = state.paused && state.playbackMode === 'flow'; state.paused = false; state.playbackMode = 'flow';
+  if (state.timer && state.playbackMode === 'flow') { stop(true); return; }
+  const resumed = state.paused && state.playbackMode === 'flow';
+  stop(); state.playbackMode = 'flow';
   if (!resumed) resetTaskFilters();
   if (state.stage < 0) setStage(0);
   else if (state.stage === 4 && !resumed) {
@@ -258,10 +259,11 @@ $('play').addEventListener('click', () => {
 });
 function toggleTrainingReplay() {
   if (!state.data) return;
-  if (state.timer) { if (state.playbackMode === 'training') { stop(true); return; } stop(); }
+  if (state.timer && state.playbackMode === 'training') { stop(true); return; }
   const resumed = state.paused && state.playbackMode === 'training';
+  stop(); state.playbackMode = 'training';
   if (!resumed) resetTaskFilters();
-  state.paused = false; state.playbackMode = 'training'; state.stage = 3;
+  state.stage = 3;
   if (!resumed) chooseStep(0); else renderStage();
   $('training-play').textContent = 'Ⅱ Pause training';
   document.body.classList.add('replaying');
