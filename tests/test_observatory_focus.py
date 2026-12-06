@@ -99,6 +99,13 @@ let tick;
     sandbox.openArchivedRecord('sps_c3base_r1:70', false);
     assert.equal(element('step-label').textContent, '07 / 20');
     assert.ok(element('source-line').textContent.includes('task_buffer.jsonl:70'));
+    const link = element('story-cards').children[1].children.at(-1);
+    for (const modifier of ['metaKey', 'ctrlKey', 'shiftKey', 'altKey']) {
+        let prevented = false;
+        link.handlers.click({button: 0, [modifier]: true, preventDefault() { prevented = true; }});
+        assert.equal(prevented, false);
+        assert.equal(element('step-label').textContent, '07 / 20');
+    }
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """],
         cwd=Path(__file__).resolve().parents[1],
