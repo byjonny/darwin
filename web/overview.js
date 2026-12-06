@@ -38,9 +38,9 @@ async function init() {
       ['v2_sps_1p5b_r3_checkpoint-40', '1.5B · SPS · Seed 7 · Round 3 final'],
       ['v2_sps_1p5b_r3_s11_checkpoint-20', '1.5B · SPS · Seed 11 · Round 3 final (step 20)'],
       ['v2_sps_1p5b_r2_checkpoint-40', '1.5B · SPS · Seed 7 · Round 2 final'],
-      ['v2_sps_1p5b_r1_checkpoint-40', '1.5B · SPS · Seed 7 · Round 1 final'],
+      ['v2_sps_1p5b_r1_final', '1.5B · SPS · Seed 7 · Round 1 final'],
       ['v2_sps_1p5b_r3_checkpoint-10', '1.5B · SPS · Seed 7 · Round 3 step 10 · Exploratory peak'],
-      ['v2_asp_1p5b_r1_checkpoint-40', '1.5B · ASP · Round 1 final'],
+      ['v2_asp_1p5b_r1_final', '1.5B · ASP · Round 1 final'],
       ['v2_asp_3b_r2_lowlr_final', '3B · ASP · Low-LR round 2 final'],
     ].filter(([id]) => byId[id]);
     $('checkpoint').replaceChildren(...choices.map(([id, label]) => new Option(label, id)));
