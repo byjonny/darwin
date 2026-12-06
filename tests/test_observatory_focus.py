@@ -108,10 +108,16 @@ let tick;
         assert.equal(prevented, false);
         assert.equal(element('step-label').textContent, '07 / 20');
     }
-    sandbox.location = {hash: '#record=sps_c3base_r1%3A126'};
+    sandbox.location = {hash: '#palindrome-story'};
+    link.handlers.click({button: 0});
+    assert.equal(element('step-label').textContent, '07 / 20');
+    sandbox.location.hash = '#record=sps_c3base_r1%3A126';
     sandbox.restoreArchiveFragment();
     assert.equal(element('step-label').textContent, '15 / 20');
     assert.ok(element('source-line').textContent.includes('task_buffer.jsonl:126'));
+    bars.children[6].handlers.click();
+    link.handlers.click({button: 0});
+    assert.equal(element('step-label').textContent, '15 / 20');
     sandbox.location.hash = '#record=sps_c3base_r1%3A70';
     sandbox.restoreArchiveFragment();
     assert.equal(element('step-label').textContent, '07 / 20');

@@ -25,11 +25,12 @@ const PalindromeStory = {
       result.append(el('small', '', 'RETURNS'), el('code'), el('span'));
       results.push(result);
       const link = el('a', 'story-open', 'Open exact saved record ↗');
-      link.href = `#record=${encodeURIComponent(task.id)}`;
+      const fragment = `#record=${encodeURIComponent(task.id)}`;
+      link.href = fragment;
       link.title = `Coder-3B · step ${task.step} · task_buffer.jsonl line ${task.source_line}`;
       link.addEventListener('click', (event) => {
         if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        openRecord(task.id);
+        if (globalThis.location?.hash === fragment) openRecord(task.id);
       });
       card.append(result, el('p', 'story-evidence', record.evidence), link);
       cards.append(card);

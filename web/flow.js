@@ -75,7 +75,7 @@ function restoreArchiveFragment() {
   const requested = hash.match(/^#record=(.+)$/)?.[1];
   if (requested) {
     let id; try { id = decodeURIComponent(requested); } catch { return; }
-    if (state.taskId !== id || state.stage !== 0) openArchivedRecord(id);
+    openArchivedRecord(id);
   } else if (hash === '#palindrome-story') {
     stop(); $('palindrome-story').scrollIntoView({ behavior: 'instant', block: 'start' });
   }
