@@ -155,9 +155,9 @@ $('play').addEventListener('click', () => {
   }, 2200);
 });
 $('download-record').addEventListener('click', () => {
-  const data = { run: run().id, stage: state.stage, metric: metric(), selected_task: task() ?? null, sources: run().sources };
+  const data = { ...RunEvidence.record(run(), metric(), task(), state.stage, state.data.templates, state.outcomes.runs[run().id]), limitations: state.data.limitations };
   const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-  const a = el('a'); a.href = url; a.download = `${run().id}-step-${metric().step}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const a = el('a'); a.href = url; a.download = `${run().id}-${state.stage < 0 ? 'predator-source' : `step-${data.metric.step}`}.json`; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
 });
 async function init() {
   try {
