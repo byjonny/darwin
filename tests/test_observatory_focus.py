@@ -164,8 +164,10 @@ let tick, cadence;
     assert.equal(element('behavior-events').children[1], behaviorMarker);
     firstCard.handlers.click();
     assert.equal(element('training-play').textContent, '▶ Replay training');
-    assert.equal(element('chart-step').textContent, 'STEP 03 / 20');
+    assert.equal(element('chart-step').textContent, 'STEP 20 / 20');
     assert.ok(element('policy-model').textContent.includes('1.5B'));
+    element('run-select').handlers.change({target: {value: 'sps_c15base_r1'}});
+    assert.equal(element('chart-step').textContent, 'STEP 03 / 20');
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """],
         cwd=Path(__file__).resolve().parents[1],
