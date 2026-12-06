@@ -174,11 +174,10 @@ def make_asserts(fn_name: str, inputs: List[str], outputs: List[str]) -> List[st
     asserts: List[str] = []
     for inp, out in zip(inputs, outputs):
         args = ast.literal_eval(inp)
-        txt = inp.strip()
-        if isinstance(args, tuple) and txt.startswith("(") and txt.endswith(")"):
-            call_args = txt[1:-1].strip().rstrip(",")
+        if isinstance(args, tuple):
+            call_args = ", ".join(repr(a) for a in args)
         else:
-            call_args = txt
+            call_args = repr(args)
         asserts.append(f"assert {fn_name}({call_args}) == {out}")
     return asserts
 
@@ -192,16 +191,32 @@ def grade_solution(
     """Step 03 (Practice): Grade a solver candidate against original + attack assertions."""
     if not code or not code.strip():
         return GradeResult(error="empty code")
+    atk = attack_asserts or []
     res = _run_json_subprocess(
         _GRADE_RUNNER,
         {
             "code": code,
             "orig_asserts": orig_asserts,
-            "attack_asserts": attack_asserts or [],
+            "attack_asserts": atk,
         },
         timeout_s=timeout_s,
     )
     if not res:
+        if atk:
+            orig_res = _run_json_subprocess(
+                _GRADE_RUNNER,
+                {"code": code, "orig_asserts": orig_asserts, "attack_asserts": []},
+                timeout_s=timeout_s,
+            )
+            if orig_res and orig_res.get("orig_passed"):
+                return GradeResult(
+                    orig_passed=True,
+                    attack_passed=False,
+                    all_passed=False,
+                    orig_count=int(orig_res.get("orig_count", 0)),
+                    attack_count=0,
+                    error="timeout on attack assertions",
+                )
         return GradeResult(error="timeout or sandbox failure")
     return GradeResult(
         orig_passed=bool(res.get("orig_passed", False)),
@@ -215,9 +230,19 @@ def grade_solution(
 
 def verify_script(code: str, test_imports: List[str], test_list: List[str], timeout_s: float = 6.0) -> bool:
     """Run a standalone Python test script (used for HumanEval / MBPP evaluation)."""
+    import secrets
+
     if not code or not code.strip():
         return False
-    script = "\n".join(test_imports) + "\n\n" + code + "\n\n" + "\n".join(test_list) + "\n"
+    sentinel = f"__DARWIN_PASS_{secrets.token_hex(8)}__"
+    script = (
+        "\n".join(test_imports)
+        + "\n\n"
+        + code
+        + "\n\n"
+        + "\n".join(test_list)
+        + f"\nprint({sentinel!r})\n"
+    )
     try:
         with tempfile.TemporaryDirectory(prefix="darwin_eval_") as td:
             p = Path(td) / "test_eval.py"
@@ -229,6 +254,7 @@ def verify_script(code: str, test_imports: List[str], test_list: List[str], time
                 text=True,
                 timeout=timeout_s,
             )
-            return proc.returncode == 0
+            lines = (proc.stdout or "").strip().splitlines()
+            return proc.returncode == 0 and bool(lines) and lines[-1].strip() == sentinel
     except Exception:
         return False
