@@ -1,12 +1,12 @@
 /* The monitor only renders saved numbers and source records. It never runs model code. */
 const TrainingMonitor = {
   fields: {
-    loss: { label: 'GRPO loss' },
-    kl: { label: 'KL divergence' },
     solver_pass_rate: { label: 'Solver pass rate', percent: true },
+    buffer_size: { label: 'Task memory' },
+    kl: { label: 'KL divergence' },
     prop_reward_mean: { label: 'Proposer reward' },
   },
-  format(value, field = 'loss') {
+  format(value, field = '') {
     if (!Number.isFinite(value)) return '—';
     if (this.fields[field]?.percent) return `${(value * 100).toFixed(1)}%`;
     if (value === 0) return '0';
@@ -67,7 +67,7 @@ const TrainingMonitor = {
     }
   },
   chart(run, metric) {
-    const field = document.getElementById('chart-metric').value || 'loss';
+    const field = document.getElementById('chart-metric').value || 'solver_pass_rate';
     const svg = document.getElementById('metric-chart');
     const width = Math.max(220, svg.clientWidth || 520), height = 190;
     svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
@@ -104,7 +104,7 @@ const TrainingMonitor = {
   render(run, metric, task, stage) {
     this.last = { run, metric };
     const text = (id, value) => { document.getElementById(id).textContent = value; };
-    const field = document.getElementById('chart-metric').value || 'loss';
+    const field = document.getElementById('chart-metric').value || 'solver_pass_rate';
     text('policy-model', run.model.replace('Qwen/', ''));
     text('instance-step', `RECORDED STEP ${String(metric.step).padStart(2, '0')}`);
     text('instance-proposals', `${metric.proposals} candidates`);
@@ -119,7 +119,7 @@ const TrainingMonitor = {
     text('instance-update', metric.n_updates ? 'GRPO weight update' : 'No training samples this step');
     text('chart-value', this.format(metric[field], field));
     text('chart-step', `STEP ${String(metric.step).padStart(2, '0')} / ${run.metrics.length}`);
-    text('training-loss', this.format(metric.loss)); text('training-kl', this.format(metric.kl, 'kl'));
+    text('training-kl', this.format(metric.kl, 'kl'));
     text('training-pass', this.format(metric.solver_pass_rate, 'solver_pass_rate')); text('training-buffer', `${metric.buffer_size} tasks`);
     text('behavior-variation', `${run.tasks.filter((t) => t.step === metric.step).length} tasks`);
     text('behavior-selection', task ? `${passed}/${samples} passed` : 'No saved task');
