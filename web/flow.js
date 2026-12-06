@@ -92,6 +92,8 @@ function restoreArchiveFragment() {
   if (requested) {
     let id; try { id = decodeURIComponent(requested); } catch { return; }
     openArchivedRecord(id);
+  } else if (hash === '#interval-skills') {
+    openIntervalTrace();
   } else if (hash === '#palindrome-story') {
     stop(); $('palindrome-story').scrollIntoView({ behavior: 'instant', block: 'start' });
   }
@@ -180,12 +182,15 @@ function renderStage() {
   $('source-line').textContent = source;
   TrainingMonitor.render(r, m, t, state.stage);
 }
+function openIntervalTrace() {
+  if (!state.data?.runs.some((r) => r.id === 'sps_c3base_r1')) return;
+  if (state.runId !== 'sps_c3base_r1') chooseRun('sps_c3base_r1');
+  ExampleTrace.open();
+}
 $('skill-example-nav').addEventListener('click', (event) => {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || !state.data) return;
   event.preventDefault();
-  if (!state.data.runs.some((r) => r.id === 'sps_c3base_r1')) return;
-  if (state.runId !== 'sps_c3base_r1') chooseRun('sps_c3base_r1');
-  ExampleTrace.open();
+  openIntervalTrace();
 });
 function renderOutcomes() {
   $('lineage').replaceChildren();

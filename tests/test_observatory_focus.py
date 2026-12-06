@@ -227,6 +227,11 @@ let tick, cadence;
     assert.equal(element('example-trace').hidden, true);
     assert.equal(element('example-trace-marker').hidden, true);
     assert.equal(element('example-trace-marker').attributes['aria-expanded'], 'false');
+    sandbox.location.hash = '#interval-skills';
+    sandbox.restoreArchiveFragment();
+    assert.equal(element('run-select').value, 'sps_c3base_r1');
+    assert.equal(element('example-trace').hidden, false);
+    assert.equal(element('example-trace-function').textContent, 'merge_intervals()');
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """],
         cwd=Path(__file__).resolve().parents[1],
