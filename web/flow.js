@@ -3,6 +3,7 @@ const state = { data: null, outcomes: null, runId: '', stepIndex: 0, stage: 0, t
 const run = () => state.data.runs.find((r) => r.id === state.runId);
 const metric = () => run().metrics[state.stepIndex];
 const task = () => run().tasks.find((t) => t.id === state.taskId);
+const runLabel = (r) => state.outcomes.runs[r.id]?.label || r.model.replace('Qwen/', '');
 const percent = (n) => `${(n * 100).toFixed(1)}%`;
 const taskName = (t) => (t.code.match(/^\s*(?:async\s+)?def\s+(\w+)/m) || [null, t.description.slice(0, 65)])[1];
 function el(tag, className = '', text = '') { const node = document.createElement(tag); node.className = className; node.textContent = text; return node; }
@@ -106,7 +107,10 @@ function renderOutcomes() {
   state.data.runs.forEach((r) => {
     const out = state.outcomes.runs[r.id];
     const card = el('button', `generation${r.id === state.runId ? ' current' : ''}`); card.type = 'button'; card.setAttribute('aria-pressed', String(r.id === state.runId));
-    card.append(el('small', '', `BASE → STEP ${r.selected_step} / SEED ${r.seed}`), el('strong', '', out.label), el('span', '', `HumanEval ${out.humaneval[0].toFixed(1)} → ${out.humaneval[1].toFixed(1)}% · ${out.humaneval_mode}`), el('span', '', `MBPP ${out.mbpp[0].toFixed(1)} → ${out.mbpp[1].toFixed(1)}% · ${out.mbpp_mode}`), el('span', 'generation-path', `${r.tasks.length} saved tasks · ${r.metrics.length} recorded steps · independently trained, not generations of one another`));
+    card.append(el('small', '', `BASE → STEP ${r.selected_step} / SEED ${r.seed}`), el('strong', '', runLabel(r)));
+    if (out?.step === r.selected_step) card.append(el('span', '', `HumanEval ${out.humaneval[0].toFixed(1)} → ${out.humaneval[1].toFixed(1)}% · ${out.humaneval_mode}`), el('span', '', `MBPP ${out.mbpp[0].toFixed(1)} → ${out.mbpp[1].toFixed(1)}% · ${out.mbpp_mode}`));
+    else card.append(el('span', '', 'Held-out evaluation unavailable for this snapshot. Recorded tasks and metrics are still browsable.'));
+    card.append(el('span', 'generation-path', `${r.tasks.length} saved tasks · ${r.metrics.length} recorded steps · independently trained, not generations of one another`));
     card.addEventListener('click', () => chooseRun(r.id, true)); $('lineage').append(card);
   });
 }
@@ -161,13 +165,17 @@ $('download-record').addEventListener('click', () => {
 });
 async function init() {
   try {
-    const [a, b] = await Promise.all([fetch('runs.json'), fetch('outcomes.json')]);
-    if (!a.ok || !b.ok) throw new Error('Recorded data unavailable');
-    state.data = await a.json(); state.outcomes = await b.json();
-    $('run-select').replaceChildren(...state.data.runs.map((r) => new Option(`${state.outcomes.runs[r.id].label} · selected step ${r.selected_step}`, r.id)));
+    const [data, outcomes] = await Promise.all([
+      fetch('runs.json').then((response) => { if (!response.ok) throw new Error('Recorded data unavailable'); return response.json(); }),
+      fetch('outcomes.json').then((response) => response.ok ? response.json() : null).catch(() => null),
+    ]);
+    state.data = data; state.outcomes = outcomes?.runs ? outcomes : { runs: {} };
+    state.data.runs = state.data.runs.filter((r) => r.metrics?.length);
+    if (!state.data.runs.length) throw new Error('No recorded steps are available');
+    $('run-select').replaceChildren(...state.data.runs.map((r) => new Option(`${runLabel(r)} · selected step ${r.selected_step}`, r.id)));
     ['run-select', 'step-slider', 'play'].forEach((id) => { $(id).disabled = false; });
     $('archive-total').textContent = `${state.data.runs.length} selected runs · ${state.data.runs.reduce((n, r) => n + r.metrics.length, 0)} steps · ${state.data.runs.reduce((n, r) => n + r.tasks.length, 0)} model-written tasks`;
-    chooseRun('sps_c15base_r1');
+    chooseRun(state.data.runs[0].id);
   } catch (error) { $('load-error').hidden = false; console.error(error); }
 }
 init();
