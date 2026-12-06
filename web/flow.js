@@ -22,8 +22,14 @@ function grid(values) {
 }
 function stop() { clearInterval(state.timer); state.timer = null; $('play').textContent = '▶ Replay flow'; document.body.classList.remove('replaying'); }
 function setStage(stage) { state.stage = stage; renderStage(); }
+function firstTaskStepIndex(r) {
+  const firstTask = r.tasks[0];
+  if (!firstTask) return 0;
+  const idx = r.metrics.findIndex((m) => m.step === firstTask.step);
+  return idx >= 0 ? idx : 0;
+}
 function chooseRun(id, end = false) {
-  stop(); state.runId = id; state.stepIndex = end ? run().metrics.length - 1 : 0; state.taskId = null; state.stage = end ? 4 : 0;
+  stop(); state.runId = id; state.stepIndex = end ? run().metrics.length - 1 : firstTaskStepIndex(run()); state.taskId = null; state.stage = end ? 4 : 0;
   $('run-select').value = id; $('task-search').value = ''; $('task-scope').value = 'step';
   $('step-slider').max = run().metrics.length; render();
 }
@@ -50,6 +56,7 @@ function renderStage() {
   const r = run(), m = metric(), t = task(), out = state.outcomes.runs[r.id];
   document.querySelectorAll('[data-stage]').forEach((button) => { const selected = Number(button.dataset.stage) === state.stage; button.classList.toggle('active', selected); button.setAttribute('aria-pressed', String(selected)); });
   $('predator').classList.toggle('selected', state.stage === -1);
+  $('predator').setAttribute('aria-pressed', String(state.stage === -1));
   const titles = [
     ['01 / MUTATE · PROPOSER INSTANCE', 'A task the model wrote.'],
     ['02 / SELECT · EXECUTION SANDBOX', 'The reference survived execution.'],
