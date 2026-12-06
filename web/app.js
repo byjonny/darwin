@@ -106,6 +106,7 @@ function render() {
   $('original-label').textContent = pct(m.solver_orig_pass_rate);
   $('original-bar').style.width = pct(m.solver_orig_pass_rate);
   $('attack-label').textContent = pct(m.solver_pass_rate);
+  $('full-test-label').textContent = isAttack() ? 'Original + attack tests' : 'Full suite · original tests only';
   $('attack-bar').style.width = pct(m.solver_pass_rate);
   $('chart-note').innerHTML = isAttack() ? `<strong>${m.attack_caught_solvers} shortcut solutions caught.</strong> Attack creates a useful learning signal without human labels.` : 'All original tests pass, but known shortcut solutions still contain bugs. No intermediate-difficulty tasks survive.';
   $('lineage').innerHTML = state.data.runs[state.run].generations.map((gen, i) => `${i ? '<span class="lineage-arrow">→</span>' : ''}<button data-gen="${i}" class="${i === state.gen ? 'selected' : ''}" aria-pressed="${i === state.gen}"><span>GENERATION</span><strong>${pad(gen.generation)}</strong><small>${gen.metrics.at(-1).buffer_size} in buffer</small></button>`).join('');
