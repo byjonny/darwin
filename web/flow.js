@@ -1,5 +1,5 @@
 const $ = (id) => document.getElementById(id);
-const state = { data: null, outcomes: null, runId: '', stepIndex: 0, stage: 0, taskId: null, timer: null };
+const state = { data: null, outcomes: null, runId: '', stepIndex: 0, stage: 0, taskId: null, timer: null, paused: false };
 const run = () => state.data.runs.find((r) => r.id === state.runId);
 const metric = () => run().metrics[state.stepIndex];
 const task = () => run().tasks.find((t) => t.id === state.taskId);
@@ -22,7 +22,7 @@ function grid(values) {
   values.forEach(([label, value]) => { const c = el('div', 'data-cell'); c.append(el('span', '', label), el('strong', '', String(value))); g.append(c); });
   return g;
 }
-function stop() { clearInterval(state.timer); state.timer = null; $('play').textContent = '▶ Replay flow'; document.body.classList.remove('replaying'); }
+function stop(paused = false) { clearInterval(state.timer); state.timer = null; state.paused = paused; $('play').textContent = paused ? '▶ Resume replay' : '▶ Replay flow'; document.body.classList.remove('replaying'); }
 function revealStage() {
   const viewport = document.querySelector('.flow-scroll');
   const active = document.querySelector(state.stage < 0 ? '#predator' : `[data-stage="${state.stage}"]`);
@@ -198,11 +198,12 @@ $('next-step').addEventListener('click', () => { stop(); chooseStep(state.stepIn
   chooseTask(run().tasks[index + direction]);
 }));
 $('play').addEventListener('click', () => {
-  if (state.timer) { stop(); return; }
-  if (state.stage < 0 || state.stage === 4) {
+  if (state.timer) { stop(true); return; }
+  const resumed = state.paused; state.paused = false;
+  if (state.stage < 0) setStage(0);
+  else if (state.stage === 4 && !resumed) {
     state.stage = 0;
-    if (state.stepIndex === run().metrics.length - 1) chooseStep(0);
-    else { renderStage(); revealStage(); }
+    chooseStep(state.stepIndex === run().metrics.length - 1 ? 0 : state.stepIndex + 1);
   }
   $('play').textContent = 'Ⅱ Pause replay';
   document.body.classList.add('replaying');

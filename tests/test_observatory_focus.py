@@ -20,7 +20,7 @@ class Element {
         this.dataset = {};
         this.style = {};
         this.attributes = {};
-        this.classList = {toggle() {}, remove() {}};
+        this.classList = {toggle() {}, remove() {}, add() {}};
     }
     addEventListener(type, fn) { this.handlers[type] = fn; }
     setAttribute(name, value) { this.attributes[name] = value; }
@@ -40,12 +40,14 @@ const document = {
     createElement: () => new Element(),
 };
 
+let tick;
 (async () => {
-    await runInNewContext(readFileSync('web/evidence.js', 'utf8') + '\n' + readFileSync('web/flow.js', 'utf8'), {
-        document, Option: class {}, clearInterval,
+    const sandbox = {
+        document, Option: class {}, clearInterval() {}, setInterval(fn) { tick = fn; return 1; },
         fetch: async url => ({ok: true, json: async () => JSON.parse(readFileSync('web/' + url))}),
         console,
-    });
+    };
+    await runInNewContext(readFileSync('web/evidence.js', 'utf8') + '\n' + readFileSync('web/flow.js', 'utf8'), sandbox);
     const bars = element('step-bars');
     const firstBar = bars.children[0];
     const nextBar = bars.children[1];
@@ -69,6 +71,31 @@ const document = {
     element('task-scope').value = 'run';
     element('task-scope').handlers.change();
     assert.ok(element('inspector-role').textContent.includes('EVOLVE'));
+    sandbox.setStage(0);
+    bars.children[6].handlers.click();
+    element('play').handlers.click();
+    for (let stage = 0; stage < 4; stage++) tick();
+    assert.ok(element('inspector-role').textContent.includes('EVOLVE'));
+    element('play').handlers.click();
+    assert.ok(element('play').textContent.includes('Resume'));
+    element('play').handlers.click();
+    assert.ok(element('inspector-role').textContent.includes('EVOLVE'));
+    tick();
+    assert.equal(element('step-label').textContent, '08 / 20');
+    assert.ok(element('inspector-role').textContent.includes('MUTATE'));
+    element('play').handlers.click();
+    bars.children[19].handlers.click();
+    element('play').handlers.click();
+    for (let stage = 0; stage < 4; stage++) tick();
+    element('play').handlers.click();
+    element('play').handlers.click();
+    tick();
+    assert.equal(element('step-label').textContent, '20 / 20');
+    assert.ok(element('inspector-role').textContent.includes('EVOLVE'));
+    assert.equal(element('play').textContent, '▶ Replay flow');
+    element('play').handlers.click();
+    assert.equal(element('step-label').textContent, '01 / 20');
+    assert.ok(element('inspector-role').textContent.includes('MUTATE'));
 })().catch(error => { console.error(error); process.exitCode = 1; });
 """],
         cwd=Path(__file__).resolve().parents[1],
