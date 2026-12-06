@@ -48,10 +48,11 @@ function firstTaskStepIndex(r) {
   const idx = r.metrics.findIndex((m) => m.step === firstTask.step);
   return idx >= 0 ? idx : 0;
 }
+function resetTaskFilters() { $('task-search').value = ''; $('task-scope').value = 'step'; }
 function chooseRun(id, end = false) {
   const changed = state.runId !== id;
   stop(); state.runId = id; state.stepIndex = end ? run().metrics.length - 1 : firstTaskStepIndex(run()); state.taskId = null; state.stage = end ? 4 : 0;
-  $('run-select').value = id; $('task-search').value = ''; $('task-scope').value = 'step';
+  $('run-select').value = id; resetTaskFilters();
   if (changed) {
     renderStepBars();
     TrainingMonitor.configure(run(), (event) => {
@@ -239,11 +240,13 @@ $('next-step').addEventListener('click', () => { stop(); chooseStep(state.stepIn
 $('play').addEventListener('click', () => {
   if (state.timer) { if (state.playbackMode === 'flow') { stop(true); return; } stop(); }
   const resumed = state.paused && state.playbackMode === 'flow'; state.paused = false; state.playbackMode = 'flow';
+  if (!resumed) resetTaskFilters();
   if (state.stage < 0) setStage(0);
   else if (state.stage === 4 && !resumed) {
     state.stage = 0;
     chooseStep(state.stepIndex === run().metrics.length - 1 ? 0 : state.stepIndex + 1);
   }
+  render();
   $('play').textContent = 'Ⅱ Pause replay';
   document.body.classList.add('replaying');
   state.timer = setInterval(() => {
@@ -257,6 +260,7 @@ function toggleTrainingReplay() {
   if (!state.data) return;
   if (state.timer) { if (state.playbackMode === 'training') { stop(true); return; } stop(); }
   const resumed = state.paused && state.playbackMode === 'training';
+  if (!resumed) resetTaskFilters();
   state.paused = false; state.playbackMode = 'training'; state.stage = 3;
   if (!resumed) chooseStep(0); else renderStage();
   $('training-play').textContent = 'Ⅱ Pause training';
