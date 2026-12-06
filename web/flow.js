@@ -23,10 +23,15 @@ function grid(values) {
 }
 function stop() { clearInterval(state.timer); state.timer = null; $('play').textContent = '▶ Replay flow'; document.body.classList.remove('replaying'); }
 function setStage(stage) { state.stage = stage; renderStage(); }
-function chooseRun(id, stage = 0) {
-  stop(); state.runId = id; state.taskId = null; state.stage = stage;
+function chooseRun(id, { atCheckpoint = false } = {}) {
+  stop(); state.runId = id; state.taskId = null; state.stage = atCheckpoint ? 4 : 0;
   const r = run();
-  state.stepIndex = Math.max(0, r.metrics.findIndex((m) => r.tasks.some((t) => t.step === m.step)));
+  if (atCheckpoint) {
+    const index = r.metrics.findIndex((m) => m.step === r.selected_step);
+    state.stepIndex = index === -1 ? r.metrics.length - 1 : index;
+  } else {
+    state.stepIndex = Math.max(0, r.metrics.findIndex((m) => r.tasks.some((t) => t.step === m.step)));
+  }
   $('run-select').value = id; $('task-search').value = ''; $('task-scope').value = 'step';
   $('step-slider').max = r.metrics.length; render();
 }
@@ -104,7 +109,7 @@ function renderOutcomes() {
     const out = state.outcomes.runs[r.id];
     const card = el('button', `generation${r.id === state.runId ? ' current' : ''}`); card.type = 'button'; card.setAttribute('aria-pressed', String(r.id === state.runId));
     card.append(el('small', '', `BASE → STEP ${r.selected_step} / SEED ${r.seed}`), el('strong', '', out.label), el('span', '', `HumanEval ${out.humaneval[0].toFixed(1)} → ${out.humaneval[1].toFixed(1)}% · ${out.humaneval_mode}`), el('span', '', `MBPP ${out.mbpp[0].toFixed(1)} → ${out.mbpp[1].toFixed(1)}% · ${out.mbpp_mode}`), el('span', 'generation-path', `${count(r.tasks.length, 'saved task')} · ${count(r.metrics.length, 'recorded step')} · independently trained, not generations of one another`));
-    card.addEventListener('click', () => chooseRun(r.id, 4)); $('lineage').append(card);
+    card.addEventListener('click', () => chooseRun(r.id, { atCheckpoint: true })); $('lineage').append(card);
   });
 }
 function render() {
